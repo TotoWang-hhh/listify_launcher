@@ -16,21 +16,27 @@
 
 package app.lawnchair.ui.preferences.components.controls
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -112,10 +118,59 @@ private fun SliderPreference(
     showUnit: String = "",
 ) {
     var sliderValue by remember { mutableFloatStateOf(value) }
+    var showDialog by remember { mutableStateOf(false) }
+    var textInput by remember { mutableStateOf("") }
 
     DisposableEffect(value) {
         sliderValue = value
         onDispose { }
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text(text = label) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val unitStr = if (showAsPercentage) "%" else showUnit
+                    Text(
+                        text = stringResource(
+                            id = R.string.slider_input_dialog_prompt,
+                            label,
+                            valueRange.start,
+                            valueRange.endInclusive,
+                            if (unitStr.isNotEmpty()) " ($unitStr)" else "",
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    OutlinedTextField(
+                        value = textInput,
+                        onValueChange = { inputStr -> textInput = inputStr },
+                        singleLine = true,
+                        label = { Text(text = label) },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        textInput.toFloatOrNull()?.let { newValue ->
+                            val clamped = newValue.coerceIn(valueRange.start, valueRange.endInclusive)
+                            sliderValue = clamped
+                            onValueChangeFinished(clamped)
+                        }
+                        showDialog = false
+                    },
+                ) {
+                    Text(text = stringResource(id = android.R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDialog = false }) {
+                    Text(text = stringResource(id = android.R.string.cancel))
+                }
+            },
+        )
     }
 
     PreferenceTemplate(
@@ -138,17 +193,24 @@ private fun SliderPreference(
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                     LocalTextStyle provides MaterialTheme.typography.bodyLarge,
                 ) {
-                    val value = snapSliderValue(valueRange.start, sliderValue, step)
+                    val snapVal = snapSliderValue(valueRange.start, sliderValue, step)
+                    val displayText = if (showAsPercentage) {
+                        stringResource(
+                            id = R.string.n_percent,
+                            (snapVal * 100).roundToInt(),
+                        ) + " $showUnit"
+                    } else {
+                        snapVal.roundToInt().toString() + " $showUnit"
+                    }
                     Text(
-                        text = if (showAsPercentage) {
-                            stringResource(
-                                id = R.string.n_percent,
-                                (value * 100).roundToInt(),
-                            ) + " $showUnit"
-                        } else {
-                            value.roundToInt().toString() + " $showUnit"
-                        },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = displayText,
+                        modifier = Modifier
+                            .clickable {
+                                textInput = snapVal.toString()
+                                showDialog = true
+                            }
+                            .padding(4.dp),
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }

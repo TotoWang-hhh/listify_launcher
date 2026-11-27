@@ -90,6 +90,7 @@ import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool;
 import com.android.launcher3.util.ItemInfoMatcher;
 import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.Themes;
+import com.android.launcher3.testing.shared.ResourceUtils;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.RecyclerViewFastScroller;
@@ -284,7 +285,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      * onFinishInflate -> onPostCreate
      */
     protected void initContent() {
-        showFastScroller = PreferenceExtensionsKt.firstBlocking(pref2.getShowScrollbar());
+        boolean showScrollbar = PreferenceExtensionsKt.firstBlocking(pref2.getShowScrollbar());
+        boolean showAlphabetIndexBar = PreferenceExtensionsKt.firstBlocking(pref2.getShowAlphabetIndexBar());
+        showFastScroller = showScrollbar && showAlphabetIndexBar;
 
         mMainAdapterProvider = mSearchUiDelegate.createMainAdapterProvider();
 
@@ -433,7 +436,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         } else if (mAllAppsTransitionController != null) {
             // If exiting search, revert predictive back scale on all apps
             mAllAppsTransitionController.animateAllAppsToNoScale();
-            mFastScroller.setVisibility(showFastScroller ? VISIBLE : INVISIBLE);
+            mFastScroller.setVisibility(showFastScroller && PreferenceExtensionsKt.firstBlocking(pref2.getShowAlphabetIndexBar()) ? VISIBLE : INVISIBLE);
         }
         mSearchTransitionController.animateToState(goingToSearch, durationMs,
                 /* onEndRunnable = */ () -> {
@@ -1124,11 +1127,18 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             return false;
         }
 
+        boolean oppositeSide = PreferenceExtensionsKt.firstBlocking(pref2.getOppositeSideTrigger());
         if (ev.getAction() == MotionEvent.ACTION_DOWN) {
             AllAppsRecyclerView rv = getActiveRecyclerView();
-            if (rv != null && rv.getScrollbar() != null
-                    && rv.getScrollbar().isHitInParent(ev.getX(), ev.getY(), mFastScrollerOffset)) {
-                mTouchHandler = rv.getScrollbar();
+            if (rv != null && rv.getScrollbar() != null) {
+                if (rv.getScrollbar().isHitInParent(ev.getX(), ev.getY(), mFastScrollerOffset)) {
+                    mTouchHandler = rv.getScrollbar();
+                } else if (oppositeSide && ev.getX() < ResourceUtils.pxFromDp(48, getResources().getDisplayMetrics())) {
+                    mTouchHandler = rv.getScrollbar();
+                    mFastScrollerOffset.set(0, rv.getScrollbar().getTop() + rv.getScrollBarTop());
+                } else {
+                    mTouchHandler = null;
+                }
             } else {
                 mTouchHandler = null;
             }
@@ -1145,14 +1155,20 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             return false;
         }
 
+        boolean oppositeSide = PreferenceExtensionsKt.firstBlocking(pref2.getOppositeSideTrigger());
         if (ev.getAction() == MotionEvent.ACTION_DOWN) {
             AllAppsRecyclerView rv = getActiveRecyclerView();
-            if (rv != null && rv.getScrollbar() != null
-                    && rv.getScrollbar().isHitInParent(ev.getX(), ev.getY(), mFastScrollerOffset)) {
-                mTouchHandler = rv.getScrollbar();
+            if (rv != null && rv.getScrollbar() != null) {
+                if (rv.getScrollbar().isHitInParent(ev.getX(), ev.getY(), mFastScrollerOffset)) {
+                    mTouchHandler = rv.getScrollbar();
+                } else if (oppositeSide && ev.getX() < ResourceUtils.pxFromDp(48, getResources().getDisplayMetrics())) {
+                    mTouchHandler = rv.getScrollbar();
+                    mFastScrollerOffset.set(0, rv.getScrollbar().getTop() + rv.getScrollBarTop());
+                } else {
+                    mTouchHandler = null;
+                }
             } else {
                 mTouchHandler = null;
-
             }
         }
         if (mTouchHandler != null) {

@@ -293,6 +293,18 @@ class PreferenceManager2 private constructor(private val context: Context) :
         onSet = { reloadHelper.recreate() },
     )
 
+    val showAlphabetIndexBar = preference(
+        key = booleanPreferencesKey(name = "all_apps_alphabet_index_bar"),
+        defaultValue = true,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val oppositeSideTrigger = preference(
+        key = booleanPreferencesKey(name = "all_apps_opposite_side_trigger"),
+        defaultValue = false,
+        onSet = { reloadHelper.recreate() },
+    )
+
     val showTopShadow = preference(
         key = booleanPreferencesKey(name = "show_top_shadow"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_show_top_shadow),
@@ -591,6 +603,12 @@ class PreferenceManager2 private constructor(private val context: Context) :
     val showComponentNames = preference(
         key = booleanPreferencesKey(name = "show_component_names"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_show_component_names),
+    )
+
+    val drawerLayoutMode = preference(
+        key = intPreferencesKey(name = "drawer_layout_mode"),
+        defaultValue = 1,
+        onSet = { reloadHelper.reloadGrid() },
     )
 
     val drawerColumns = idpPreference(

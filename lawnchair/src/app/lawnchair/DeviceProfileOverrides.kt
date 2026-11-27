@@ -89,7 +89,7 @@ class DeviceProfileOverrides(context: Context) : SafeCloseable {
             prefs2: PreferenceManager2,
             defaultGrid: InvariantDeviceProfile.GridOption,
         ) : this(
-            numAllAppsColumns = prefs2.drawerColumns.firstBlocking(gridOption = defaultGrid),
+            numAllAppsColumns = if (prefs2.drawerLayoutMode.firstBlocking() == 1) 1 else prefs2.drawerColumns.firstBlocking(gridOption = defaultGrid),
             numFolderRows = prefs.folderRows.get(defaultGrid),
             numFolderColumns = prefs2.folderColumns.firstBlocking(gridOption = defaultGrid),
 

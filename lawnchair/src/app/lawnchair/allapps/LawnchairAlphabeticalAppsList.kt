@@ -22,6 +22,7 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.views.ActivityContext
+import com.patrykmichalik.opto.core.firstBlocking
 import com.patrykmichalik.opto.core.onEach
 import java.util.function.Predicate
 
@@ -78,7 +79,8 @@ class LawnchairAlphabeticalAppsList<T>(
 
     override fun addAppsWithSections(appList: List<AppInfo?>?, startPosition: Int): Int {
         if (appList.isNullOrEmpty()) return startPosition
-        val drawerListDefault = prefs.drawerList.get()
+        val drawerLayoutMode = prefs2.drawerLayoutMode.firstBlocking()
+        val drawerListDefault = drawerLayoutMode != 2
         filteredList.clear()
         var position = startPosition
 

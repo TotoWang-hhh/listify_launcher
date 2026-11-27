@@ -24,11 +24,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -73,9 +75,9 @@ fun AppDrawerPreferences(
         backArrowVisible = !LocalIsExpandedScreen.current,
         modifier = modifier,
     ) {
-        val drawerListAdapter = prefs.drawerList.getAdapter()
-        DrawerLayoutPreference(drawerListAdapter)
-        ExpandAndShrink(visible = drawerListAdapter.state.value) {
+        val drawerLayoutAdapter = prefs2.drawerLayoutMode.getAdapter()
+        DrawerLayoutPreference(drawerLayoutAdapter)
+        ExpandAndShrink(visible = drawerLayoutAdapter.state.value == 2) {
             AppDrawerFolderPreferenceItem()
         }
         PreferenceGroup(heading = stringResource(id = R.string.general_label)) {
@@ -103,12 +105,15 @@ fun AppDrawerPreferences(
             )
         }
         PreferenceGroup(heading = stringResource(id = R.string.grid)) {
-            SliderPreference(
-                label = stringResource(id = R.string.app_drawer_columns),
-                adapter = prefs2.drawerColumns.getAdapter(),
-                step = 1,
-                valueRange = 3..10,
-            )
+            val drawerLayoutModeVal = prefs2.drawerLayoutMode.getAdapter().state.value
+            ExpandAndShrink(visible = drawerLayoutModeVal == 0) {
+                SliderPreference(
+                    label = stringResource(id = R.string.app_drawer_columns),
+                    adapter = prefs2.drawerColumns.getAdapter(),
+                    step = 1,
+                    valueRange = 3..10,
+                )
+            }
             SliderPreference(
                 adapter = prefs2.drawerCellHeightFactor.getAdapter(),
                 label = stringResource(id = R.string.row_height_label),
@@ -164,87 +169,124 @@ fun AppDrawerPreferences(
                 description = stringResource(id = R.string.pref_all_apps_remember_position_description),
                 adapter = prefs2.rememberPosition.getAdapter(),
             )
+            val showScrollbarAdapter = prefs2.showScrollbar.getAdapter()
             SwitchPreference(
                 label = stringResource(id = R.string.pref_all_apps_show_scrollbar_title),
-                adapter = prefs2.showScrollbar.getAdapter(),
+                adapter = showScrollbarAdapter,
             )
+            ExpandAndShrink(visible = showScrollbarAdapter.state.value) {
+                DividerColumn {
+                    SwitchPreference(
+                        label = stringResource(id = R.string.pref_all_apps_alphabet_index_bar),
+                        adapter = prefs2.showAlphabetIndexBar.getAdapter(),
+                    )
+                    SwitchPreference(
+                        label = stringResource(id = R.string.pref_all_apps_opposite_side_trigger),
+                        adapter = prefs2.oppositeSideTrigger.getAdapter(),
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun DrawerLayoutPreference(drawerListAdapter: PreferenceAdapter<Boolean>) {
-    SwitchPreferenceWithPreview(
-        label = stringResource(id = R.string.layout),
-        checked = !drawerListAdapter.state.value,
-        onCheckedChange = { drawerListAdapter.onChange(!it) },
-        disabledLabel = stringResource(id = R.string.feed_default),
-        disabledContent = {
-            Box(
-                modifier = Modifier
-                    .height(24.dp)
-                    .fillMaxWidth(0.8f)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant,
-                        RoundedCornerShape(16.dp),
-                    ),
-            )
-
-            Column(modifier = Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(
-                    modifier = Modifier,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    repeat(4) {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.surfaceVariant,
-                                    CircleShape,
-                                ),
-                        )
-                    }
-                }
-            }
-        },
-        enabledLabel = stringResource(id = R.string.caddy_beta),
-        enabledContent = {
-            Box(
-                modifier = Modifier
-                    .height(24.dp)
-                    .fillMaxWidth(0.8f)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceVariant,
-                        RoundedCornerShape(16.dp),
-                    ),
-            )
-            Row(modifier = Modifier, horizontalArrangement = Arrangement.SpaceBetween) {
-                repeat(2) {
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier) {
-                        repeat(2) {
-                            Row(
-                                modifier = Modifier,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                repeat(2) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .background(
-                                                MaterialTheme.colorScheme.surfaceVariant,
-                                                CircleShape,
-                                            ),
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
+private fun DrawerLayoutPreference(drawerLayoutAdapter: PreferenceAdapter<Int>) {
+    val selectedMode by drawerLayoutAdapter.state
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(
+            text = stringResource(id = R.string.layout),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // 0: Default Grid
+            DrawerLayoutCard(
+                title = stringResource(id = R.string.feed_default),
+                selected = selectedMode == 0,
+                onClick = { drawerLayoutAdapter.onChange(0) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        repeat(3) {
+                            Box(modifier = Modifier.size(12.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape))
                         }
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
                 }
             }
-        },
-    )
+            // 1: List (Middle)
+            DrawerLayoutCard(
+                title = stringResource(id = R.string.app_drawer_list_mode),
+                selected = selectedMode == 1,
+                onClick = { drawerLayoutAdapter.onChange(1) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(2) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(8.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape))
+                            Box(modifier = Modifier.height(4.dp).fillMaxWidth(0.7f).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(2.dp)))
+                        }
+                    }
+                }
+            }
+            // 2: Caddy
+            DrawerLayoutCard(
+                title = stringResource(id = R.string.caddy_beta),
+                selected = selectedMode == 2,
+                onClick = { drawerLayoutAdapter.onChange(2) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(2) {
+                        Box(modifier = Modifier.size(16.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(4.dp)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerLayoutCard(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+    val backgroundColor = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = backgroundColor,
+        border = androidx.compose.foundation.BorderStroke(2.dp, borderColor),
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .height(32.dp)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                content()
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
 }

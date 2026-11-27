@@ -26,6 +26,7 @@ import static com.android.launcher3.allapps.UserProfileManager.STATE_DISABLED;
 import static com.android.launcher3.allapps.UserProfileManager.STATE_ENABLED;
 
 import android.content.Context;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.View.OnClickListener;
@@ -39,10 +40,15 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.patrykmichalik.opto.core.PreferenceExtensionsKt;
+import app.lawnchair.preferences2.PreferenceManager2;
+
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
+import com.android.launcher3.Utilities;
+import com.android.launcher3.testing.shared.ResourceUtils;
 import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.folder.FolderIcon;
@@ -292,6 +298,20 @@ public abstract class BaseAllAppsAdapter<T extends Context & ActivityContext> ex
                 AdapterItem adapterItem = mApps.getAdapterItems().get(position);
                 BubbleTextView icon = (BubbleTextView) holder.itemView;
                 icon.reset();
+                boolean isListMode = PreferenceExtensionsKt.firstBlocking(
+                        PreferenceManager2.getInstance(mActivityContext).getDrawerLayoutMode()) == 1;
+                icon.setLayoutHorizontal(isListMode);
+                if (isListMode) {
+                    icon.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                    int horizontalPadding = ResourceUtils.pxFromDp(16, mActivityContext.getResources().getDisplayMetrics());
+                    icon.setCompoundDrawablePadding(horizontalPadding);
+                    icon.setPadding(horizontalPadding, 0, horizontalPadding, 0);
+                } else {
+                    icon.setGravity(Gravity.CENTER_HORIZONTAL);
+                    icon.setCompoundDrawablePadding(mActivityContext.getDeviceProfile().allAppsIconDrawablePaddingPx);
+                    int cellPaddingX = mActivityContext.getResources().getDimensionPixelSize(R.dimen.dynamic_grid_cell_padding_x);
+                    icon.setPadding(cellPaddingX, 0, cellPaddingX, 0);
+                }
                 icon.applyFromApplicationInfo(adapterItem.itemInfo);
                 icon.setOnFocusChangeListener(mIconFocusListener);
                 PrivateProfileManager privateProfileManager = mApps.getPrivateProfileManager();
