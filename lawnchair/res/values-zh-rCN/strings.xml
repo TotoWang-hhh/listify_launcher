@@ -711,4 +711,6 @@
     <string name="grant_requested_permissions_tap">点击此处授权</string>
     <!-- Message shown when all home screen views are removed -->
     <string name="home_screen_all_views_removed_msg">Home screen cleared</string>
+    <string name="financial_support">资金支持</string>
+    <string name="lawnchair_development">Lawnchair 开发</string>
 </resources>

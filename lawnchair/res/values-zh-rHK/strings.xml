@@ -17,4 +17,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="generic_smartspace_concatenated_desc">%1$s，%2$s</string>
     <string name="accessibility_smartspace_page">第 %1$d 頁，總共有 %2$d 頁</string>
+    <string name="financial_support">资金支持</string>
+    <string name="lawnchair_development">Lawnchair 开发</string>
 </resources>

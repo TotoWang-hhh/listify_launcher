@@ -484,6 +484,8 @@
     <string name="product">Product</string>
     <string name="design_and_development">Design and development</string>
     <string name="development">Development</string>
+    <string name="financial_support">Financial support</string>
+    <string name="lawnchair_development">Lawnchair development</string>
     <string name="quickswitch_maintenance">QuickSwitch maintenance</string>
     <string name="devops">DevOps</string>
     <string name="support_and_pr">Support and PR</string>
