@@ -96,6 +96,8 @@ public class BaseDepthController {
      * For debugging purposes.
      */
     protected int mCurrentBlur;
+    protected int mAllAppsBlurRadiusPx;
+    protected boolean mAllAppsActive;
     /**
      * If we requested early wake-up offsets to SurfaceFlinger.
      */
@@ -126,6 +128,18 @@ public class BaseDepthController {
     public void pauseBlursOnWindows(boolean pause) {
         if (pause != mPauseBlurs) {
             mPauseBlurs = pause;
+            applyDepthAndBlur();
+        }
+    }
+
+    public void setAllAppsBlurRadiusPx(int radiusPx) {
+        mAllAppsBlurRadiusPx = Math.max(0, radiusPx);
+        applyDepthAndBlur();
+    }
+
+    public void setAllAppsActive(boolean active) {
+        if (mAllAppsActive != active) {
+            mAllAppsActive = active;
             applyDepthAndBlur();
         }
     }
@@ -163,7 +177,8 @@ public class BaseDepthController {
         }
         mWaitingOnSurfaceValidity = false;
         boolean hasOpaqueBg = mLauncher.getScrimView().isFullyOpaque();
-        boolean isSurfaceOpaque = !mHasContentBehindLauncher && hasOpaqueBg && !mPauseBlurs;
+        boolean isSurfaceOpaque = !mHasContentBehindLauncher && hasOpaqueBg && !mPauseBlurs
+                && !(mAllAppsActive && mAllAppsBlurRadiusPx > 0);
 
         float blurAmount;
         if (enableScalingRevealHomeAnimation()) {
@@ -171,9 +186,14 @@ public class BaseDepthController {
         } else {
             blurAmount = depth;
         }
-        mCurrentBlur = !mCrossWindowBlursEnabled || hasOpaqueBg || mPauseBlurs
-                ? 0
-                : (int) (blurAmount * mMaxBlurRadius);
+        int depthBlurRadius = (int) (blurAmount * mMaxBlurRadius);
+        if (!mCrossWindowBlursEnabled || mPauseBlurs) {
+            mCurrentBlur = 0;
+        } else if (mAllAppsActive && mAllAppsBlurRadiusPx > 0) {
+            mCurrentBlur = mAllAppsBlurRadiusPx;
+        } else {
+            mCurrentBlur = hasOpaqueBg ? 0 : depthBlurRadius;
+        }
 
         SurfaceControl.Transaction transaction = new SurfaceControl.Transaction()
                 .setBackgroundBlurRadius(mSurface, mCurrentBlur)

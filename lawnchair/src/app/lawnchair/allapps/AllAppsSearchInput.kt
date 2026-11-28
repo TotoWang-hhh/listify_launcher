@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
 import android.provider.SearchRecentSuggestions
 import android.text.Selection
 import android.text.SpannableStringBuilder
@@ -11,8 +12,10 @@ import android.text.Spanned.SPAN_POINT_MARK
 import android.text.method.TextKeyListener
 import android.text.style.ForegroundColorSpan
 import android.util.AttributeSet
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.View.OnFocusChangeListener
 import android.view.ViewTreeObserver
 import android.view.animation.DecelerateInterpolator
@@ -39,7 +42,7 @@ import app.lawnchair.qsb.providers.PixelSearch
 import app.lawnchair.qsb.setThemedIconResource
 import app.lawnchair.search.LawnchairRecentSuggestionProvider
 import app.lawnchair.search.algorithms.LawnchairSearchAlgorithm
-import app.lawnchair.theme.drawable.DrawableTokens
+import app.lawnchair.util.overrideAllAppsTextColor
 import app.lawnchair.util.viewAttachedScope
 import com.android.launcher3.Insettable
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
@@ -91,7 +94,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     private var focusedResultTitle = ""
     private var canShowHint = false
 
-    private val bg = DrawableTokens.SearchInputFg.resolve(context)
+    private val bg = ColorDrawable(Color.TRANSPARENT)
     private val bgAlphaAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = 300
         interpolator = DecelerateInterpolator()
@@ -109,18 +112,29 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         super.onFinishInflate()
 
         val wrapper = ViewCompat.requireViewById<View>(this, R.id.search_wrapper)
-        wrapper.background = bg
+        wrapper.background = ColorDrawable(Color.TRANSPARENT)
+        wrapper.layoutParams = wrapper.layoutParams.apply {
+            width = ViewGroup.LayoutParams.MATCH_PARENT
+        }
         setupPadding()
         launcher.deviceProfile.inv.addOnChangeListener(this)
         bgAlphaAnimator.addUpdateListener { updateBgAlpha() }
 
         hint = ViewCompat.requireViewById(this, R.id.hint)
+        applyAppLabelColor(hint)
 
         input = ViewCompat.requireViewById(this, R.id.input)
+        applyAppLabelColor(input)
 
         searchIcon = ViewCompat.requireViewById(this, R.id.search_icon)
         micIcon = ViewCompat.requireViewById(this, R.id.mic_btn)
         lensIcon = ViewCompat.requireViewById(this, R.id.lens_btn)
+        val appLabelColor = input.currentTextColor
+        searchIcon.setColorFilter(appLabelColor)
+        micIcon.setColorFilter(appLabelColor)
+        lensIcon.setColorFilter(appLabelColor)
+        input.setHint(R.string.all_apps_search_bar_hint)
+        updateSearchAlignment(centered = true)
 
         val shouldShowIcons = prefs2.matchHotseatQsbStyle.firstBlocking()
 
@@ -158,6 +172,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     themed = isThemed,
                     method = method,
                 )
+                setColorFilter(input.currentTextColor)
 
                 setOnClickListener {
                     val launcher = context.launcher
@@ -168,6 +183,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             }
             with(micIcon) {
                 setIcon(isGoogle, themed)
+                setColorFilter(input.currentTextColor)
                 setOnClickListener {
                     context.startActivity(voiceIntent)
                 }
@@ -175,6 +191,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             with(lensIcon) {
                 if (lensIntent != null) {
                     setThemedIconResource(R.drawable.ic_lens_color, themed)
+                    setColorFilter(input.currentTextColor)
                     setOnClickListener {
                         runCatching { context.startActivity(lensIntent) }
                     }
@@ -190,6 +207,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                 } else {
                     input.setHint(R.string.all_apps_search_bar_hint)
                 }
+                updateSearchAlignment(centered = false)
 
                 if (input.text.toString().isEmpty()) {
                     searchAlgorithm?.doZeroStateSearch(this)
@@ -198,9 +216,6 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                 setBackgroundVisibility(false, 0f)
                 animateHintVisibility(true)
                 animatePadding(currentPaddingLeft / 2, currentPaddingRight / 2)
-
-                // Sometimes the user has to click the input bar one more time
-                // for the keyboard to show.
                 input.showKeyboard()
             } else {
                 setBackgroundVisibility(true, 1f)
@@ -212,8 +227,10 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
                 animatePadding(currentPaddingLeft, currentPaddingRight)
                 focusedResultTitle = ""
-                input.setHint("")
+                val isEmpty = input.text.isNullOrEmpty()
+                input.hint = if (isEmpty) context.getString(R.string.all_apps_search_bar_hint) else ""
                 hint.text = ""
+                updateSearchAlignment(centered = isEmpty)
             }
         }
 
@@ -245,13 +262,45 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         }
     }
 
-    private fun setupPadding() {
-        launcher.deviceProfile.let { dp ->
-            val padding = dp.getAllAppsIconStartMargin(context)
-            initialPaddingLeft = padding
-            initialPaddingRight = padding
-            setPadding(padding, paddingTop, padding, paddingBottom)
+    private fun updateSearchAlignment(centered: Boolean) {
+        val inputParams = input.layoutParams as FrameLayout.LayoutParams
+        val iconParams = searchIcon.layoutParams as FrameLayout.LayoutParams
+        if (centered) {
+            val textWidth = input.paint.measureText(input.hint?.toString().orEmpty())
+            val iconWidth = resources.getDimensionPixelSize(R.dimen.search_box_height).toFloat()
+            val gap = resources.getDimensionPixelSize(R.dimen.search_box_height) * 0.12f
+            inputParams.gravity = Gravity.CENTER
+            inputParams.marginStart = 0
+            inputParams.marginEnd = 0
+            input.gravity = Gravity.CENTER
+            input.translationX = iconWidth / 2 + gap / 2
+            iconParams.gravity = Gravity.CENTER
+            searchIcon.translationX = -(textWidth + gap) / 2
+        } else {
+            inputParams.gravity = Gravity.CENTER_VERTICAL
+            inputParams.marginStart = resources.getDimensionPixelSize(R.dimen.search_box_height) + 8.dpToPx()
+            inputParams.marginEnd = 96.dpToPx()
+            input.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            input.translationX = 0f
+            iconParams.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            searchIcon.translationX = 0f
         }
+        input.layoutParams = inputParams
+        searchIcon.layoutParams = iconParams
+    }
+
+    private fun Int.dpToPx() = (this * resources.displayMetrics.density).toInt()
+
+    private fun applyAppLabelColor(view: TextView) {
+        view.setTextColor(Themes.getAttrColor(context, android.R.attr.textColorPrimary))
+        view.setHintTextColor(Themes.getAttrColor(context, android.R.attr.textColorTertiary))
+        overrideAllAppsTextColor(view)
+    }
+
+    private fun setupPadding() {
+        initialPaddingLeft = 0
+        initialPaddingRight = 0
+        setPadding(0, paddingTop, 0, paddingBottom)
     }
 
     private fun animateHintVisibility(visible: Boolean) {

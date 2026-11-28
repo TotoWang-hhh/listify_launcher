@@ -141,7 +141,40 @@ public class RecyclerViewFastScroller extends View {
     private int mDownX;
     private int mDownY;
     private int mLastY;
+    private boolean mShowAlphabetIndex;
+    private boolean mForceDragOnNextDown;
+    private final Paint mAlphabetPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+    public void setAlphabetIndexEnabled(boolean enabled) {
+        mShowAlphabetIndex = enabled;
+        mAlphabetPaint.setColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
+        mAlphabetPaint.setTextAlign(Paint.Align.CENTER);
+        mAlphabetPaint.setTextSize(getResources().getDisplayMetrics().scaledDensity * 10);
+        invalidate();
+    }
+
+    /** Arms a direct fast-scroll gesture originating from the opposite screen edge. */
+    public void armOppositeSideTrigger() {
+        mForceDragOnNextDown = true;
+    }
+
+    private boolean isAlphabetIndexHit(int x) {
+        float center = getWidth() / 2f;
+        float indexCenter = center + (Utilities.isRtl(getResources()) ? 7f : -7f)
+                * getResources().getDisplayMetrics().density;
+        float hitWidth = getResources().getDisplayMetrics().density * 16f;
+        return Math.abs(x - indexCenter) <= hitWidth / 2f;
+    }
+
+    private void startFastScrollAt(int y) {
+        mIsDragging = true;
+        mIsThumbDetached = mCanThumbDetach;
+        mTouchOffsetY = 0;
+        mIgnoreDragGesture = false;
+        animatePopupVisibility(true);
+        showActiveScrollbar(true);
+        updateFastScrollSectionNameAndThumbOffset(y);
+    }
     public RecyclerViewFastScroller(Context context) {
         this(context, null);
     }
@@ -266,7 +299,10 @@ public class RecyclerViewFastScroller extends View {
                     // touch sequence goes over the touch slop.
                     mRv.stopScroll();
                 }
-                if (isNearThumb(x, y)) {
+                if (mForceDragOnNextDown || (mShowAlphabetIndex && isAlphabetIndexHit(x))) {
+                    mForceDragOnNextDown = false;
+                    startFastScrollAt(y);
+                } else if (isNearThumb(x, y)) {
                     mTouchOffsetY = mDownY - mThumbOffsetY;
                 }
                 break;
@@ -344,6 +380,7 @@ public class RecyclerViewFastScroller extends View {
         mTouchOffsetY = 0;
         mLastTouchY = 0;
         mIgnoreDragGesture = false;
+        mForceDragOnNextDown = false;
         if (mIsDragging) {
             mIsDragging = false;
             animatePopupVisibility(false);
@@ -353,35 +390,49 @@ public class RecyclerViewFastScroller extends View {
 
     @Override
     public void onDraw(Canvas canvas) {
-        if (mThumbOffsetY < 0 || mRv == null) {
+        if (mRv == null) {
             return;
         }
-        int saveCount = canvas.save();
-        canvas.translate(getWidth() / 2, mRv.getScrollBarTop());
-        mThumbDrawOffset.set(getWidth() / 2, mRv.getScrollBarTop());
-        // Draw the track
-        float halfW = mWidth / 2;
-        canvas.drawRoundRect(-halfW, 0, halfW, mRv.getScrollbarTrackHeight(),
-                mWidth, mWidth, mTrackPaint);
+        if (mThumbOffsetY >= 0) {
+            int saveCount = canvas.save();
+            canvas.translate(getWidth() / 2, mRv.getScrollBarTop());
+            mThumbDrawOffset.set(getWidth() / 2, mRv.getScrollBarTop());
+            float halfW = mWidth / 2;
+            canvas.drawRoundRect(-halfW, 0, halfW, mRv.getScrollbarTrackHeight(),
+                    mWidth, mWidth, mTrackPaint);
 
-        canvas.translate(0, mThumbOffsetY);
-        mThumbDrawOffset.y += mThumbOffsetY;
-        halfW += mThumbPadding;
-        float r = getScrollThumbRadius();
-        mThumbBounds.set(-halfW, 0, halfW, mThumbHeight);
-        canvas.drawRoundRect(mThumbBounds, r, r, mThumbPaint);
-        mThumbBounds.roundOut(SYSTEM_GESTURE_EXCLUSION_RECT.get(0));
-        // swiping very close to the thumb area (not just within it's bound)
-        // will also prevent back gesture
-        SYSTEM_GESTURE_EXCLUSION_RECT.get(0).offset(mThumbDrawOffset.x, mThumbDrawOffset.y);
-        if (Utilities.ATLEAST_Q) {
-            if (mSystemGestureInsets != null) {
-                SYSTEM_GESTURE_EXCLUSION_RECT.get(0).left =
-                    SYSTEM_GESTURE_EXCLUSION_RECT.get(0).right - mSystemGestureInsets.right;
+            canvas.translate(0, mThumbOffsetY);
+            mThumbDrawOffset.y += mThumbOffsetY;
+            halfW += mThumbPadding;
+            float r = getScrollThumbRadius();
+            mThumbBounds.set(-halfW, 0, halfW, mThumbHeight);
+            canvas.drawRoundRect(mThumbBounds, r, r, mThumbPaint);
+            mThumbBounds.roundOut(SYSTEM_GESTURE_EXCLUSION_RECT.get(0));
+            SYSTEM_GESTURE_EXCLUSION_RECT.get(0).offset(mThumbDrawOffset.x, mThumbDrawOffset.y);
+            if (Utilities.ATLEAST_Q) {
+                if (mSystemGestureInsets != null) {
+                    SYSTEM_GESTURE_EXCLUSION_RECT.get(0).left =
+                            SYSTEM_GESTURE_EXCLUSION_RECT.get(0).right - mSystemGestureInsets.right;
+                }
+                setSystemGestureExclusionRects(SYSTEM_GESTURE_EXCLUSION_RECT);
             }
-            setSystemGestureExclusionRects(SYSTEM_GESTURE_EXCLUSION_RECT);
+            canvas.restoreToCount(saveCount);
         }
-        canvas.restoreToCount(saveCount);
+        if (mShowAlphabetIndex) {
+            int saveCount = canvas.save();
+            float top = mRv.getScrollBarTop();
+            float height = mRv.getScrollbarTrackHeight();
+            float step = height / 26f;
+            float x = getWidth() / 2f + (Utilities.isRtl(getResources()) ? 7f : -7f)
+                    * getResources().getDisplayMetrics().density;
+            mAlphabetPaint.setAlpha(220);
+            for (int i = 0; i < 26; i++) {
+                float baseline = top + step * (i + 0.5f)
+                        - (mAlphabetPaint.ascent() + mAlphabetPaint.descent()) / 2f;
+                canvas.drawText(String.valueOf((char) ('A' + i)), x, baseline, mAlphabetPaint);
+            }
+            canvas.restoreToCount(saveCount);
+        }
     }
 
     @Override

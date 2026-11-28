@@ -54,6 +54,9 @@ import com.android.launcher3.views.ActivityContext;
 
 import java.util.List;
 
+import app.lawnchair.preferences2.PreferenceManager2;
+import com.patrykmichalik.opto.core.PreferenceExtensionsKt;
+
 /**
  * A RecyclerView with custom fast scroll support for the all apps view.
  */
@@ -65,6 +68,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
 
     protected final int mNumAppsPerRow;
     private final AllAppsFastScrollHelper mFastScrollHelper;
+    private final boolean mShowAlphabetIndexBar;
     private int mCumulativeVerticalScroll;
 
     public AlphabeticalAppsList<?> mApps;
@@ -86,6 +90,8 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         super(context, attrs, defStyleAttr);
         mNumAppsPerRow = LauncherAppState.getIDP(context).numColumns;
         mFastScrollHelper = new AllAppsFastScrollHelper(this);
+        mShowAlphabetIndexBar = PreferenceExtensionsKt.firstBlocking(
+                PreferenceManager2.getInstance(context).getShowAlphabetIndexBar());
     }
 
     /**
@@ -189,6 +195,19 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         // Find the fastscroll section that maps to this touch fraction
         List<AlphabeticalAppsList.FastScrollSectionInfo> fastScrollSections =
                 mApps.getFastScrollerSections();
+        if (mShowAlphabetIndexBar) {
+            int letterIndex = Utilities.boundToRange((int) (touchFraction * 26), 0, 25);
+            char requestedLetter = (char) ('A' + letterIndex);
+            for (AlphabeticalAppsList.FastScrollSectionInfo section : fastScrollSections) {
+                String name = section.sectionName.toString();
+                if (!name.isEmpty() && Character.toUpperCase(name.charAt(0)) == requestedLetter) {
+                    mFastScrollHelper.smoothScrollToSection(section);
+                    return section.sectionName;
+                }
+            }
+            return "";
+        }
+
         int count = fastScrollSections.size();
         if (count == 0) {
             return "";

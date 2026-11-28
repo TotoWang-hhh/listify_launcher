@@ -133,13 +133,15 @@ private fun SliderPreference(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val unitStr = if (showAsPercentage) "%" else showUnit
+                    val rangeStart = if (showAsPercentage) "${(valueRange.start * 100).roundToInt()}" else valueRange.start.toString()
+                    val rangeEnd = if (showAsPercentage) "${(valueRange.endInclusive * 100).roundToInt()}" else valueRange.endInclusive.toString()
                     Text(
                         text = stringResource(
                             id = R.string.slider_input_dialog_prompt,
                             label,
-                            valueRange.start,
-                            valueRange.endInclusive,
-                            if (unitStr.isNotEmpty()) " ($unitStr)" else "",
+                            rangeStart,
+                            rangeEnd,
+                            if (unitStr.isNotEmpty()) " $unitStr" else "",
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -154,8 +156,9 @@ private fun SliderPreference(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        textInput.toFloatOrNull()?.let { newValue ->
-                            val clamped = newValue.coerceIn(valueRange.start, valueRange.endInclusive)
+                        textInput.toFloatOrNull()?.let { enteredValue ->
+                            val normalizedValue = if (showAsPercentage) enteredValue / 100f else enteredValue
+                            val clamped = normalizedValue.coerceIn(valueRange.start, valueRange.endInclusive)
                             sliderValue = clamped
                             onValueChangeFinished(clamped)
                         }
@@ -206,7 +209,11 @@ private fun SliderPreference(
                         text = displayText,
                         modifier = Modifier
                             .clickable {
-                                textInput = snapVal.toString()
+                                textInput = if (showAsPercentage) {
+                                    (snapVal * 100).roundToInt().toString()
+                                } else {
+                                    snapVal.toString()
+                                }
                                 showDialog = true
                             }
                             .padding(4.dp),

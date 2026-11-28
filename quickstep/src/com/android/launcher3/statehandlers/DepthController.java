@@ -66,8 +66,9 @@ public class DepthController extends BaseDepthController implements StateHandler
 
     public DepthController(Launcher l) {
         super(l);
-        var pref = PreferenceManager2.getInstance(l).getWallpaperDepthEffect();
-        mEnableDepth = PreferenceExtensionsKt.firstBlocking(pref);
+        PreferenceManager2 prefs = PreferenceManager2.getInstance(l);
+        mEnableDepth = PreferenceExtensionsKt.firstBlocking(prefs.getWallpaperDepthEffect());
+        setAllAppsBlurRadiusPx(PreferenceExtensionsKt.firstBlocking(prefs.getDrawerBlurRadius()));
     }
 
     private void onLauncherDraw() {
@@ -152,6 +153,7 @@ public class DepthController extends BaseDepthController implements StateHandler
 
     @Override
     public void setState(LauncherState toState) {
+        setAllAppsActive(toState == LauncherState.ALL_APPS);
         if (mIgnoreStateChangesDuringMultiWindowAnimation) {
             return;
         }
@@ -170,6 +172,7 @@ public class DepthController extends BaseDepthController implements StateHandler
             return;
         }
 
+        setAllAppsActive(toState == LauncherState.ALL_APPS);
         float toDepth = toState.getDepth(mLauncher);
         animation.setFloat(stateDepth, MULTI_PROPERTY_VALUE, toDepth,
                 config.getInterpolator(ANIM_DEPTH, LINEAR));
@@ -178,7 +181,8 @@ public class DepthController extends BaseDepthController implements StateHandler
     @Override
     protected void applyDepthAndBlur() {
         try {
-            if (LawnchairQuickstepCompat.ATLEAST_R && mEnableDepth) {
+            if (LawnchairQuickstepCompat.ATLEAST_R
+                    && (mEnableDepth || mAllAppsBlurRadiusPx > 0)) {
                 ensureDependencies();
                 super.applyDepthAndBlur();
             }

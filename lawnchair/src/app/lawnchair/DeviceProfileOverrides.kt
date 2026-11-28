@@ -94,7 +94,9 @@ class DeviceProfileOverrides(context: Context) : SafeCloseable {
             numFolderColumns = prefs2.folderColumns.firstBlocking(gridOption = defaultGrid),
 
             iconSizeFactor = prefs2.homeIconSizeFactor.firstBlocking(),
-            allAppsIconSizeFactor = prefs2.drawerIconSizeFactor.firstBlocking(),
+            allAppsIconSizeFactor = if (prefs2.drawerLayoutMode.firstBlocking() == 1)
+                prefs2.listDrawerIconSizeFactor.firstBlocking()
+            else prefs2.drawerIconSizeFactor.firstBlocking(),
 
             enableTaskbarOnPhone = prefs2.enableTaskbarOnPhone.firstBlocking(),
         )
@@ -132,7 +134,9 @@ class DeviceProfileOverrides(context: Context) : SafeCloseable {
             enableIconTextFolder = prefs2.showIconLabelsOnHomeScreenFolder.firstBlocking(),
             iconFolderTextSizeFactor = prefs2.homeIconLabelFolderSizeFactor.firstBlocking(),
             enableAllAppsIconText = prefs2.showIconLabelsInDrawer.firstBlocking(),
-            allAppsIconTextSizeFactor = prefs2.drawerIconLabelSizeFactor.firstBlocking(),
+            allAppsIconTextSizeFactor = if (prefs2.drawerLayoutMode.firstBlocking() == 1)
+                prefs2.listDrawerIconLabelSizeFactor.firstBlocking()
+            else prefs2.drawerIconLabelSizeFactor.firstBlocking(),
         )
 
         constructor(

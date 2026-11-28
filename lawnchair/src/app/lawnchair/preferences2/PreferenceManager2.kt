@@ -443,6 +443,12 @@ class PreferenceManager2 private constructor(private val context: Context) :
         onSet = { reloadHelper.reloadGrid() },
     )
 
+    val listDrawerIconSizeFactor = preference(
+        key = floatPreferencesKey(name = "list_drawer_icon_size_factor"),
+        defaultValue = 0.7f,
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
     val showIconLabelsInDrawer = preference(
         key = booleanPreferencesKey(name = "show_icon_labels_in_drawer"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_show_icon_labels_in_drawer),
@@ -473,9 +479,21 @@ class PreferenceManager2 private constructor(private val context: Context) :
         onSet = { reloadHelper.reloadGrid() },
     )
 
+    val listDrawerIconLabelSizeFactor = preference(
+        key = floatPreferencesKey(name = "list_drawer_icon_label_size_factor"),
+        defaultValue = 1.3f,
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
     val drawerCellHeightFactor = preference(
         key = floatPreferencesKey(name = "drawer_cell_height_factor"),
         defaultValue = resourceProvider.getFloat(R.dimen.config_default_drawer_cell_height_factor),
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
+    val listDrawerCellHeightFactor = preference(
+        key = floatPreferencesKey(name = "list_drawer_cell_height_factor"),
+        defaultValue = 0.5f,
         onSet = { reloadHelper.reloadGrid() },
     )
 
@@ -609,6 +627,12 @@ class PreferenceManager2 private constructor(private val context: Context) :
         key = intPreferencesKey(name = "drawer_layout_mode"),
         defaultValue = 1,
         onSet = { reloadHelper.reloadGrid() },
+    )
+
+    val drawerBlurRadius = preference(
+        key = intPreferencesKey(name = "drawer_blur_radius"),
+        defaultValue = 0,
+        onSet = { reloadHelper.recreate() },
     )
 
     val drawerColumns = idpPreference(

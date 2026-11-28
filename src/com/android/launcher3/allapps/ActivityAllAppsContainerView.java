@@ -287,7 +287,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected void initContent() {
         boolean showScrollbar = PreferenceExtensionsKt.firstBlocking(pref2.getShowScrollbar());
         boolean showAlphabetIndexBar = PreferenceExtensionsKt.firstBlocking(pref2.getShowAlphabetIndexBar());
-        showFastScroller = showScrollbar && showAlphabetIndexBar;
+        showFastScroller = showScrollbar;
 
         mMainAdapterProvider = mSearchUiDelegate.createMainAdapterProvider();
 
@@ -305,6 +305,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mSearchRecyclerView = findViewById(R.id.search_results_list_view);
         mFastScroller = findViewById(R.id.fast_scroller);
         mFastScroller.setPopupView(findViewById(R.id.fast_scroller_popup));
+        mFastScroller.setAlphabetIndexEnabled(showAlphabetIndexBar);
         mFastScroller.setVisibility(showFastScroller ? VISIBLE : INVISIBLE);
         mSearchContainer = inflateSearchBar();
         if (!isSearchBarFloating()) {
@@ -436,7 +437,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         } else if (mAllAppsTransitionController != null) {
             // If exiting search, revert predictive back scale on all apps
             mAllAppsTransitionController.animateAllAppsToNoScale();
-            mFastScroller.setVisibility(showFastScroller && PreferenceExtensionsKt.firstBlocking(pref2.getShowAlphabetIndexBar()) ? VISIBLE : INVISIBLE);
+            mFastScroller.setVisibility(showFastScroller ? VISIBLE : INVISIBLE);
         }
         mSearchTransitionController.animateToState(goingToSearch, durationMs,
                 /* onEndRunnable = */ () -> {
@@ -1135,7 +1136,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     mTouchHandler = rv.getScrollbar();
                 } else if (oppositeSide && ev.getX() < ResourceUtils.pxFromDp(48, getResources().getDisplayMetrics())) {
                     mTouchHandler = rv.getScrollbar();
-                    mFastScrollerOffset.set(0, rv.getScrollbar().getTop() + rv.getScrollBarTop());
+                    mFastScrollerOffset.set(
+                            (int) ev.getX() - rv.getScrollbar().getLeft()
+                                    - rv.getScrollbar().getWidth() / 2,
+                            rv.getScrollbar().getTop() + rv.getScrollBarTop());
+                    rv.getScrollbar().armOppositeSideTrigger();
                 } else {
                     mTouchHandler = null;
                 }
@@ -1163,7 +1168,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     mTouchHandler = rv.getScrollbar();
                 } else if (oppositeSide && ev.getX() < ResourceUtils.pxFromDp(48, getResources().getDisplayMetrics())) {
                     mTouchHandler = rv.getScrollbar();
-                    mFastScrollerOffset.set(0, rv.getScrollbar().getTop() + rv.getScrollBarTop());
+                    mFastScrollerOffset.set(
+                            (int) ev.getX() - rv.getScrollbar().getLeft()
+                                    - rv.getScrollbar().getWidth() / 2,
+                            rv.getScrollbar().getTop() + rv.getScrollBarTop());
+                    rv.getScrollbar().armOppositeSideTrigger();
                 } else {
                     mTouchHandler = null;
                 }

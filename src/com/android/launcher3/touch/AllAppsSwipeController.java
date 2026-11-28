@@ -158,8 +158,19 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
             // Don't listen for the swipe gesture if we are already in some other state.
             return false;
         }
-        if (mLauncher.isInState(ALL_APPS) && !mLauncher.getAppsView().shouldContainerScroll(ev)) {
-            return false;
+        if (mLauncher.isInState(ALL_APPS)) {
+            app.lawnchair.preferences2.PreferenceManager2 prefs2 =
+                    app.lawnchair.preferences2.PreferenceManager2.getInstance(mLauncher);
+            boolean oppositeSide = com.patrykmichalik.opto.core.PreferenceExtensionsKt.firstBlocking(
+                    prefs2.getOppositeSideTrigger());
+            float leftEdgeWidth = com.android.launcher3.testing.shared.ResourceUtils.pxFromDp(
+                    48, mLauncher.getResources().getDisplayMetrics());
+            if (oppositeSide && ev.getX() < leftEdgeWidth) {
+                return false;
+            }
+            if (!mLauncher.getAppsView().shouldContainerScroll(ev)) {
+                return false;
+            }
         }
         return true;
     }

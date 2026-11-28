@@ -1,12 +1,16 @@
 package app.lawnchair.search
 
 import android.util.SparseIntArray
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.util.contains
 import app.lawnchair.allapps.views.SearchItemDecorator
+import app.lawnchair.allapps.views.SearchResultIcon
 import app.lawnchair.allapps.views.SearchResultView
+import app.lawnchair.preferences2.PreferenceManager2
+import com.patrykmichalik.opto.core.firstBlocking
 import app.lawnchair.search.adapter.SearchAdapterItem
 import com.android.app.search.LayoutType
 import com.android.launcher3.DeviceProfile
@@ -49,11 +53,22 @@ class LawnchairSearchAdapterProvider(
     override fun onBindView(holder: BaseAllAppsAdapter.ViewHolder, position: Int) {
         val adapterItem = appsView.mSearchRecyclerView.mApps.adapterItems[position] as SearchAdapterItem
         adapterItem.setRippleEffect(holder.itemView)
+        val isListMode = PreferenceManager2.getInstance(holder.itemView.context)
+            .drawerLayoutMode.firstBlocking() == 1
         val itemView = holder.itemView as SearchResultView
         itemView.bind(
             adapterItem.searchTarget,
             emptyList(),
         )
+        if (holder.itemViewType == SEARCH_RESULT_ICON) {
+            val icon = holder.itemView as SearchResultIcon
+            icon.setLayoutHorizontal(isListMode)
+            icon.gravity = if (isListMode) Gravity.CENTER_VERTICAL or Gravity.START else Gravity.CENTER
+            val horizontalPadding = icon.resources.getDimensionPixelSize(R.dimen.dynamic_grid_cell_padding_x)
+            icon.compoundDrawablePadding = if (isListMode) horizontalPadding
+                else mLauncher.deviceProfile.allAppsIconDrawablePaddingPx
+            icon.setPaddingRelative(horizontalPadding, 0, horizontalPadding, 0)
+        }
         if (itemView.isQuickLaunch) {
             quickLaunchItem = itemView
         }

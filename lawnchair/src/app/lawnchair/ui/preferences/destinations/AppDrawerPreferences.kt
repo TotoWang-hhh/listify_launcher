@@ -99,13 +99,20 @@ fun AppDrawerPreferences(
                 valueRange = 0F..1F,
                 showAsPercentage = true,
             )
+            SliderPreference(
+                label = stringResource(id = R.string.drawer_blur_radius),
+                adapter = prefs2.drawerBlurRadius.getAdapter(),
+                step = 1,
+                valueRange = 0..100,
+                showUnit = "px",
+            )
             SwitchPreference(
                 label = stringResource(id = R.string.pref_all_apps_search_bar_background),
                 adapter = prefs2.appDrawerSearchBarBackground.getAdapter(),
             )
         }
         PreferenceGroup(heading = stringResource(id = R.string.grid)) {
-            val drawerLayoutModeVal = prefs2.drawerLayoutMode.getAdapter().state.value
+            val drawerLayoutModeVal = drawerLayoutAdapter.state.value
             ExpandAndShrink(visible = drawerLayoutModeVal == 0) {
                 SliderPreference(
                     label = stringResource(id = R.string.app_drawer_columns),
@@ -115,10 +122,11 @@ fun AppDrawerPreferences(
                 )
             }
             SliderPreference(
-                adapter = prefs2.drawerCellHeightFactor.getAdapter(),
+                adapter = if (drawerLayoutModeVal == 1) prefs2.listDrawerCellHeightFactor.getAdapter()
+                    else prefs2.drawerCellHeightFactor.getAdapter(),
                 label = stringResource(id = R.string.row_height_label),
-                valueRange = 0.3F..1.5F,
-                step = 0.1F,
+                valueRange = 0.2F..2F,
+                step = 0.05F,
                 showAsPercentage = true,
             )
             SliderPreference(
@@ -130,11 +138,13 @@ fun AppDrawerPreferences(
             )
         }
         PreferenceGroup(heading = stringResource(id = R.string.icons)) {
+            val drawerLayoutModeVal = drawerLayoutAdapter.state.value
             SliderPreference(
                 label = stringResource(id = R.string.icon_sizes),
-                adapter = prefs2.drawerIconSizeFactor.getAdapter(),
-                step = 0.1f,
-                valueRange = 0.5F..1.5F,
+                adapter = if (drawerLayoutModeVal == 1) prefs2.listDrawerIconSizeFactor.getAdapter()
+                    else prefs2.drawerIconSizeFactor.getAdapter(),
+                step = 0.05f,
+                valueRange = 0.3F..2F,
                 showAsPercentage = true,
             )
             val showDrawerLabels = prefs2.showIconLabelsInDrawer.getAdapter()
@@ -146,9 +156,11 @@ fun AppDrawerPreferences(
                 DividerColumn {
                     SliderPreference(
                         label = stringResource(id = R.string.label_size),
-                        adapter = prefs2.drawerIconLabelSizeFactor.getAdapter(),
-                        step = 0.1F,
-                        valueRange = 0.5F..1.5F,
+                        adapter = if (drawerLayoutAdapter.state.value == 1)
+                            prefs2.listDrawerIconLabelSizeFactor.getAdapter()
+                        else prefs2.drawerIconLabelSizeFactor.getAdapter(),
+                        step = 0.05F,
+                        valueRange = 0.3F..2F,
                         showAsPercentage = true,
                     )
                     SwitchPreference(

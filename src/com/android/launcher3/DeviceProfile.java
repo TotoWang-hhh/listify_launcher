@@ -352,8 +352,12 @@ public class DeviceProfile {
         mTextFactors = DeviceProfileOverrides.INSTANCE.get(context).getTextFactors();
 
         preferenceManager2 = PreferenceManager2.INSTANCE.get(context);
-        allAppsCellHeightMultiplier = PreferenceExtensionsKt
-                .firstBlocking(preferenceManager2.getDrawerCellHeightFactor());
+        allAppsCellHeightMultiplier = PreferenceExtensionsKt.firstBlocking(
+                preferenceManager2.getDrawerLayoutMode()) == 1
+                        ? PreferenceExtensionsKt.firstBlocking(
+                                preferenceManager2.getListDrawerCellHeightFactor())
+                        : PreferenceExtensionsKt.firstBlocking(
+                                preferenceManager2.getDrawerCellHeightFactor());
         this.inv = inv;
         this.isLandscape = windowBounds.isLandscape();
         this.isMultiWindowMode = isMultiWindowMode;
