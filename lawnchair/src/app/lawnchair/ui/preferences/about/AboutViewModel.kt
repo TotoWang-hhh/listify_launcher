@@ -78,6 +78,18 @@ class AboutViewModel(
     companion object {
         private val team = listOf(
             TeamMember(
+                name = "rgzz666",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/67090055",
+                socialUrl = "https://github.com/totowang-hhh/",
+            ),
+            TeamMember(
+                name = "Google Gemini",
+                role = Role.Development,
+                photoUrl = "https://www.gstatic.com/lamda/images/gemini_sparkle_aurora_33f86dc0c0257da337c63.svg",
+                socialUrl = "https://gemini.google.com/",
+            ),
+            TeamMember(
                 name = "Amogh Lele",
                 role = Role.Development,
                 photoUrl = "https://avatars.githubusercontent.com/u/31761843",
@@ -171,7 +183,7 @@ class AboutViewModel(
             Link(
                 iconResId = R.drawable.ic_new_releases,
                 labelResId = R.string.news,
-                url = "https://t.me/lawnchairci",
+                url = "https://github.com/totowang-hhh/listify_launcher/releases",
             ),
             Link(
                 iconResId = R.drawable.ic_help,
@@ -181,7 +193,7 @@ class AboutViewModel(
             Link(
                 iconResId = R.drawable.ic_github,
                 labelResId = R.string.github,
-                url = "https://github.com/LawnchairLauncher/lawnchair",
+                url = "https://github.com/totowang-hhh/listify_launcher/",
             ),
             Link(
                 iconResId = R.drawable.ic_translate,
@@ -191,7 +203,7 @@ class AboutViewModel(
             Link(
                 iconResId = R.drawable.ic_donate,
                 labelResId = R.string.donate,
-                url = "https://opencollective.com/lawnchair",
+                url = "about:blank",
             ),
         )
 
@@ -199,17 +211,17 @@ class AboutViewModel(
             Link(
                 iconResId = R.drawable.ic_telegram,
                 labelResId = R.string.telegram,
-                url = "https://t.me/lccommunity",
+                url = "about:blank",
             ),
             Link(
                 iconResId = R.drawable.ic_discord,
                 labelResId = R.string.discord,
-                url = "https://discord.com/invite/3x8qNWxgGZ",
+                url = "about:blank",
             ),
             Link(
                 iconResId = R.drawable.ic_x_twitter,
                 labelResId = R.string.x_twitter,
-                url = "https://x.com/lawnchairapp",
+                url = "about:blank",
             ),
         )
 
