@@ -143,14 +143,21 @@ public class RecyclerViewFastScroller extends View {
     private int mLastY;
     private boolean mShowAlphabetIndex;
     private boolean mForceDragOnNextDown;
+    private int mCurrentAlphabetIndex = -1;
     private final Paint mAlphabetPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public void setAlphabetIndexEnabled(boolean enabled) {
         mShowAlphabetIndex = enabled;
         mAlphabetPaint.setColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
         mAlphabetPaint.setTextAlign(Paint.Align.CENTER);
-        mAlphabetPaint.setTextSize(getResources().getDisplayMetrics().scaledDensity * 10);
         invalidate();
+    }
+
+    public void setCurrentAlphabetIndex(int index) {
+        if (mCurrentAlphabetIndex != index) {
+            mCurrentAlphabetIndex = index;
+            invalidate();
+        }
     }
 
     /** Arms a direct fast-scroll gesture originating from the opposite screen edge. */
@@ -363,7 +370,20 @@ public class RecyclerViewFastScroller extends View {
         // Update the fastscroller section name at this touch position
         int bottom = mRv.getScrollbarTrackHeight() - mThumbHeight;
         float boundedY = (float) Math.max(0, Math.min(bottom, y - mTouchOffsetY));
-        CharSequence sectionName = mRv.scrollToPositionAtProgress(boundedY / bottom);
+        float progress;
+        if (mShowAlphabetIndex) {
+            float density = getResources().getDisplayMetrics().density;
+            float verticalPadding = 8f * density;
+            float rowHeight = Math.max(1f,
+                    (mRv.getScrollbarTrackHeight() - verticalPadding * 2) / (26f * 1.7f));
+            float pitch = rowHeight * 1.7f;
+            int letter = (int) Math.floor((boundedY - verticalPadding) / pitch);
+            letter = Math.max(0, Math.min(25, letter));
+            progress = (letter + 0.5f) / 26f;
+        } else {
+            progress = boundedY / bottom;
+        }
+        CharSequence sectionName = mRv.scrollToPositionAtProgress(progress);
         if (!sectionName.equals(mPopupSectionName)) {
             mPopupSectionName = sectionName;
             mPopupView.setText(sectionName);
@@ -393,7 +413,7 @@ public class RecyclerViewFastScroller extends View {
         if (mRv == null) {
             return;
         }
-        if (mThumbOffsetY >= 0) {
+        if (mThumbOffsetY >= 0 && !mShowAlphabetIndex) {
             int saveCount = canvas.save();
             canvas.translate(getWidth() / 2, mRv.getScrollBarTop());
             mThumbDrawOffset.set(getWidth() / 2, mRv.getScrollBarTop());
@@ -420,15 +440,21 @@ public class RecyclerViewFastScroller extends View {
         }
         if (mShowAlphabetIndex) {
             int saveCount = canvas.save();
-            float top = mRv.getScrollBarTop();
             float height = mRv.getScrollbarTrackHeight();
-            float step = height / 26f;
-            float x = getWidth() / 2f + (Utilities.isRtl(getResources()) ? 7f : -7f)
-                    * getResources().getDisplayMetrics().density;
-            mAlphabetPaint.setAlpha(220);
+            float density = getResources().getDisplayMetrics().density;
+            float verticalPadding = 8f * density;
+            float step = Math.max(1f, (height - verticalPadding * 2) / (26f * 1.7f));
+            float pitch = step * 1.7f;
+            mAlphabetPaint.setTextSize(step * 0.78f);
+            Paint.FontMetrics metrics = mAlphabetPaint.getFontMetrics();
+            float lineHeight = metrics.descent - metrics.ascent;
+            float x = getWidth() / 2f + (Utilities.isRtl(getResources()) ? 7f : -7f) * density;
             for (int i = 0; i < 26; i++) {
-                float baseline = top + step * (i + 0.5f)
-                        - (mAlphabetPaint.ascent() + mAlphabetPaint.descent()) / 2f;
+                mAlphabetPaint.setColor(i == mCurrentAlphabetIndex
+                        ? Themes.getColorAccent(getContext())
+                        : ColorTokens.TextColorPrimary.resolveColor(getContext()));
+                float rowTop = mRv.getScrollBarTop() + verticalPadding + i * pitch;
+                float baseline = rowTop + (step - lineHeight) / 2f - metrics.ascent;
                 canvas.drawText(String.valueOf((char) ('A' + i)), x, baseline, mAlphabetPaint);
             }
             canvas.restoreToCount(saveCount);

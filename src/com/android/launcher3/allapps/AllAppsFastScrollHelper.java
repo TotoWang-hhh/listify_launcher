@@ -71,7 +71,7 @@ public class AllAppsFastScrollHelper {
 
         @Override
         protected int getVerticalSnapPreference() {
-            return SNAP_TO_ANY;
+            return mRv.isAlphabetIndexBarEnabled() ? SNAP_TO_START : SNAP_TO_ANY;
         }
 
         @Override

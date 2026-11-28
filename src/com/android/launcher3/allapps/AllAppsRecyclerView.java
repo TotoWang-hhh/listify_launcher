@@ -41,6 +41,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.util.Consumer;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.launcher3.DeviceProfile;
@@ -94,11 +95,34 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
                 PreferenceManager2.getInstance(context).getShowAlphabetIndexBar());
     }
 
+    public boolean isAlphabetIndexBarEnabled() {
+        return mShowAlphabetIndexBar;
+    }
+
+    private void updateAlphabetIndexHighlight() {
+        if (!mShowAlphabetIndexBar || mScrollbar == null || mApps == null
+                || mApps.getFastScrollerSections().isEmpty()) {
+            return;
+        }
+        int firstVisible = getLayoutManager() instanceof LinearLayoutManager layoutManager
+                ? layoutManager.findFirstVisibleItemPosition() : 0;
+        List<AlphabeticalAppsList.FastScrollSectionInfo> sections = mApps.getFastScrollerSections();
+        AlphabeticalAppsList.FastScrollSectionInfo current = sections.get(0);
+        for (AlphabeticalAppsList.FastScrollSectionInfo section : sections) {
+            if (section.position > firstVisible) break;
+            current = section;
+        }
+        String name = current.sectionName.toString();
+        int letter = name.isEmpty() ? -1 : Character.toUpperCase(name.charAt(0)) - 'A';
+        mScrollbar.setCurrentAlphabetIndex(letter >= 0 && letter < 26 ? letter : -1);
+    }
+
     /**
      * Sets the list of apps in this view, used to determine the fastscroll position.
      */
     public void setApps(AlphabeticalAppsList<?> apps) {
         mApps = apps;
+        updateAlphabetIndexHighlight();
     }
 
     public AlphabeticalAppsList<?> getApps() {
@@ -180,6 +204,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     public void onScrolled(int dx, int dy) {
         super.onScrolled(dx, dy);
         mCumulativeVerticalScroll += dy;
+        updateAlphabetIndexHighlight();
     }
 
     /**
@@ -201,6 +226,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
             for (AlphabeticalAppsList.FastScrollSectionInfo section : fastScrollSections) {
                 String name = section.sectionName.toString();
                 if (!name.isEmpty() && Character.toUpperCase(name.charAt(0)) == requestedLetter) {
+                    mScrollbar.setCurrentAlphabetIndex(letterIndex);
                     mFastScrollHelper.smoothScrollToSection(section);
                     return section.sectionName;
                 }

@@ -21,6 +21,7 @@ import com.hoko.blur.HokoBlur;
 import com.patrykmichalik.opto.core.PreferenceExtensionsKt;
 import com.android.launcher3.util.window.WindowManagerProxy;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -43,6 +44,7 @@ public class LauncherRootView extends InsettableFrameLayout {
     private boolean mDisallowBackGesture;
     @ViewDebug.ExportedProperty(category = "launcher")
     private boolean mForceHideBackArrow;
+    private boolean mOppositeSideTriggerActive;
 
     private final SysUiScrim mSysUiScrim;
     private final boolean mEnableTaskbarOnPhone;
@@ -182,6 +184,7 @@ public class LauncherRootView extends InsettableFrameLayout {
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
         mSysUiScrim.setSize(r - l, b - t);
+        updateGestureExclusionRects();
     }
 
     public void setForceHideBackArrow(boolean forceHideBackArrow) {
@@ -194,11 +197,26 @@ public class LauncherRootView extends InsettableFrameLayout {
             return;
         }
         mDisallowBackGesture = disallowBackGesture;
-        if (Utilities.ATLEAST_Q) {
-            setSystemGestureExclusionRects((mForceHideBackArrow || mDisallowBackGesture)
-                    ? SYSTEM_GESTURE_EXCLUSION_RECT
-                    : Collections.emptyList());
+        updateGestureExclusionRects();
+    }
+
+    public void setOppositeSideTriggerActive(boolean active) {
+        if (mOppositeSideTriggerActive == active) return;
+        mOppositeSideTriggerActive = active;
+        updateGestureExclusionRects();
+    }
+
+    private void updateGestureExclusionRects() {
+        if (!Utilities.ATLEAST_Q) return;
+        List<Rect> rects = new ArrayList<>();
+        if (mForceHideBackArrow || mDisallowBackGesture) {
+            rects.addAll(SYSTEM_GESTURE_EXCLUSION_RECT);
         }
+        if (mOppositeSideTriggerActive && getWidth() > 0 && getHeight() > 0) {
+            int leftEdgeWidth = (int) (48 * getResources().getDisplayMetrics().density);
+            rects.add(new Rect(0, 0, Math.min(leftEdgeWidth, getWidth()), getHeight()));
+        }
+        setSystemGestureExclusionRects(rects);
     }
 
     public SysUiScrim getSysUiScrim() {

@@ -1339,7 +1339,31 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      */
     public PreDragCondition startLongPressAction() {
         PopupContainerWithArrow popup = PopupContainerWithArrow.showForIcon(this);
-        return popup != null ? popup.createPreDragCondition(true) : null;
+        if (popup == null) return null;
+        PreDragCondition popupCondition = popup.createPreDragCondition(false);
+        return new PreDragCondition() {
+            @Override
+            public boolean shouldStartDrag(double distanceDragged) {
+                return popupCondition.shouldStartDrag(distanceDragged);
+            }
+
+            @Override
+            public void onPreDragStart(DropTarget.DragObject dragObject) {
+                // Keep the source icon in its list cell while the shortcut popup is shown.
+            }
+
+            @Override
+            public void onPreDragEnd(DropTarget.DragObject dragObject, boolean dragStarted) {
+                if (dragStarted) {
+                    setVisibility(INVISIBLE);
+                }
+            }
+
+            @Override
+            public android.graphics.Point getDragOffset() {
+                return popupCondition.getDragOffset();
+            }
+        };
     }
 
     /**

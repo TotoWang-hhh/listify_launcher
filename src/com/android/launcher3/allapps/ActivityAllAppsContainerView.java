@@ -83,6 +83,10 @@ import com.android.launcher3.allapps.search.SearchAdapterProvider;
 import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.keyboard.FocusedItemDecorator;
 import com.android.launcher3.keyboard.ViewGroupFocusHelper;
+import com.android.launcher3.Launcher;
+import com.android.launcher3.LauncherRootView;
+import com.android.launcher3.LauncherState;
+import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.model.StringCache;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.pm.UserCache;
@@ -208,6 +212,29 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private int mTabsProtectionAlpha;
 
     private final PreferenceManager2 pref2;
+    private final StateManager.StateListener<LauncherState> mOppositeTriggerStateListener =
+            new StateManager.StateListener<>() {
+                @Override
+                public void onStateTransitionStart(LauncherState toState) {
+                    updateOppositeTriggerGestureExclusion(toState == LauncherState.ALL_APPS);
+                }
+
+                @Override
+                public void onStateTransitionComplete(LauncherState finalState) {
+                    updateOppositeTriggerGestureExclusion(finalState == LauncherState.ALL_APPS);
+                }
+            };
+
+    private void updateOppositeTriggerGestureExclusion(boolean inAllApps) {
+        if (mActivityContext instanceof Launcher launcher) {
+            LauncherRootView rootView = launcher.getRootView();
+            if (rootView != null) {
+                rootView.setOppositeSideTriggerActive(inAllApps
+                        && PreferenceExtensionsKt.firstBlocking(pref2.getOppositeSideTrigger()));
+            }
+        }
+    }
+
     private final PreferenceManager pref;
 
     @Nullable
@@ -299,6 +326,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 new LawnchairAlphabeticalAppsList<>(mActivityContext, mAllAppsStore, null, null)));
 
         getLayoutInflater().inflate(R.layout.all_apps_content, this);
+        if (mActivityContext instanceof Launcher launcher) {
+            launcher.getStateManager().addStateListener(mOppositeTriggerStateListener);
+            updateOppositeTriggerGestureExclusion(launcher.isInState(LauncherState.ALL_APPS));
+        }
         mHeader = findViewById(R.id.all_apps_header);
         mBottomSheetBackground = findViewById(R.id.bottom_sheet_background);
         mBottomSheetHandleArea = findViewById(R.id.bottom_sheet_handle_area);
@@ -357,6 +388,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     @Override
     protected void onDetachedFromWindow() {
+        if (mActivityContext instanceof Launcher launcher) {
+            launcher.getStateManager().removeStateListener(mOppositeTriggerStateListener);
+            LauncherRootView rootView = launcher.getRootView();
+            if (rootView != null) rootView.setOppositeSideTriggerActive(false);
+        }
         super.onDetachedFromWindow();
         mActivityContext.removeOnDeviceProfileChangeListener(this);
     }

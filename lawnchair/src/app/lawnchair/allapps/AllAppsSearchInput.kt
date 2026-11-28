@@ -134,7 +134,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         micIcon.setColorFilter(appLabelColor)
         lensIcon.setColorFilter(appLabelColor)
         input.setHint(R.string.all_apps_search_bar_hint)
-        updateSearchAlignment(centered = true)
+        updateSearchAlignment()
 
         val shouldShowIcons = prefs2.matchHotseatQsbStyle.firstBlocking()
 
@@ -207,7 +207,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                 } else {
                     input.setHint(R.string.all_apps_search_bar_hint)
                 }
-                updateSearchAlignment(centered = false)
+                updateSearchAlignment()
 
                 if (input.text.toString().isEmpty()) {
                     searchAlgorithm?.doZeroStateSearch(this)
@@ -227,10 +227,10 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
                 animatePadding(currentPaddingLeft, currentPaddingRight)
                 focusedResultTitle = ""
-                val isEmpty = input.text.isNullOrEmpty()
-                input.hint = if (isEmpty) context.getString(R.string.all_apps_search_bar_hint) else ""
+                focusedResultTitle = ""
+                input.hint = context.getString(R.string.all_apps_search_bar_hint)
                 hint.text = ""
-                updateSearchAlignment(centered = isEmpty)
+                updateSearchAlignment()
             }
         }
 
@@ -262,31 +262,29 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         }
     }
 
-    private fun updateSearchAlignment(centered: Boolean) {
-        val inputParams = input.layoutParams as FrameLayout.LayoutParams
+    private fun updateSearchAlignment() {
         val iconParams = searchIcon.layoutParams as FrameLayout.LayoutParams
-        if (centered) {
-            val textWidth = input.paint.measureText(input.hint?.toString().orEmpty())
-            val iconWidth = resources.getDimensionPixelSize(R.dimen.search_box_height).toFloat()
-            val gap = resources.getDimensionPixelSize(R.dimen.search_box_height) * 0.12f
-            inputParams.gravity = Gravity.CENTER
-            inputParams.marginStart = 0
-            inputParams.marginEnd = 0
-            input.gravity = Gravity.CENTER
-            input.translationX = iconWidth / 2 + gap / 2
-            iconParams.gravity = Gravity.CENTER
-            searchIcon.translationX = -(textWidth + gap) / 2
+        iconParams.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        val deviceProfile = launcher.deviceProfile
+        val isListMode = prefs2.drawerLayoutMode.firstBlocking() == 1
+        val iconCenter = if (isListMode) {
+            (if (Utilities.isRtl(resources)) deviceProfile.allAppsPadding.right
+            else deviceProfile.allAppsPadding.left) +
+                    resources.getDimensionPixelSize(R.dimen.dynamic_grid_cell_padding_x) +
+                    deviceProfile.allAppsIconSizePx / 2
         } else {
-            inputParams.gravity = Gravity.CENTER_VERTICAL
-            inputParams.marginStart = resources.getDimensionPixelSize(R.dimen.search_box_height) + 8.dpToPx()
-            inputParams.marginEnd = 96.dpToPx()
-            input.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            input.translationX = 0f
-            iconParams.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            searchIcon.translationX = 0f
+            resources.getDimensionPixelSize(R.dimen.search_box_height) / 2
         }
-        input.layoutParams = inputParams
+        iconParams.marginStart = iconCenter - resources.getDimensionPixelSize(R.dimen.search_box_height) / 2
         searchIcon.layoutParams = iconParams
+        searchIcon.translationX = 0f
+        val inputParams = input.layoutParams as FrameLayout.LayoutParams
+        inputParams.gravity = Gravity.CENTER_VERTICAL
+        inputParams.marginStart = resources.getDimensionPixelSize(R.dimen.search_box_height) + 8.dpToPx()
+        inputParams.marginEnd = 96.dpToPx()
+        input.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        input.translationX = 0f
+        input.layoutParams = inputParams
     }
 
     private fun Int.dpToPx() = (this * resources.displayMetrics.density).toInt()
