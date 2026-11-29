@@ -210,7 +210,7 @@
     <string name="label_size">Tamanho dos rótulos</string>
     <string name="twoline_label">Usa múltiplas linhas</string>
     <!-- Icon-related settings -->
-    <string name="transparent_background_icons_label">Ícones Temáticos 
+    <string name="transparent_background_icons_label">Ícones Temáticos
 Transparentes</string>
     <string name="transparent_background_icons_description">Usar fundo transparente nos ícones temáticos</string>
     <string name="auto_adaptive_icons_label">Ícones auto-adaptáveis</string>
@@ -398,7 +398,7 @@ Transparentes</string>
     <string name="support_and_pr">Support and PR</string>
     <string name="community">Community</string>
     <string name="telegram">Telegram</string>
-    <string name="news">Novidades</string>
+    <string name="releases">Novidades</string>
     <string name="legal">Legal</string>
     <string name="acknowledgements">Reconhecimentos</string>
     <string name="privacy_policy">Privacy policy</string>

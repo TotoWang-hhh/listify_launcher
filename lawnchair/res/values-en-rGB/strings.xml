@@ -374,7 +374,7 @@
     About the app
 
     -->
-    <string name="news">News</string>
+    <string name="releases">News</string>
     <string name="support">Support</string>
 
     <string name="product">Product</string>

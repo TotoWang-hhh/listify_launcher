@@ -69,7 +69,7 @@ class AboutViewModel(
 
     private suspend fun fetchActiveContributors(): Set<String> {
         return runCatching {
-            nightlyBuildsRepository.api.getRepositoryEvents("LawnchairLauncher", "lawnchair")
+            nightlyBuildsRepository.api.getRepositoryEvents("totowang-hhh", "listify_launcher")
                 .map { it.actor.login.lowercase() }
                 .toSet()
         }.getOrDefault(emptySet())
@@ -194,7 +194,7 @@ class AboutViewModel(
         private val topLinks = listOf(
             Link(
                 iconResId = R.drawable.ic_new_releases,
-                labelResId = R.string.news,
+                labelResId = R.string.releases,
                 url = "https://github.com/totowang-hhh/listify_launcher/releases",
             ),
             Link(
@@ -210,7 +210,7 @@ class AboutViewModel(
             Link(
                 iconResId = R.drawable.ic_translate,
                 labelResId = R.string.translate,
-                url = "https://lawnchair.crowdin.com/lawnchair",
+                url = "about:blank",
             ),
             Link(
                 iconResId = R.drawable.ic_donate,

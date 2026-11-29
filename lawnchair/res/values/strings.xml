@@ -194,6 +194,7 @@
     <string name="quickstep_description">Clear All button, corner radius</string>
 
     <string name="about_label">About</string>
+    <string name="based_on_lawnchair" translatable="false">Based on Lawnchair</string>
 
     <string name="app_info_drop_target_label">App info</string>
     <string name="debug_restart_launcher">Restart Listify Launcher</string>
@@ -493,7 +494,7 @@
     <string name="community">Community</string>
     <string name="x_twitter" translatable="false">X</string>
     <string name="telegram">Telegram</string>
-    <string name="news">News</string>
+    <string name="releases">Releases</string>
     <string name="discord" translatable="false">Discord</string>
 
     <string name="legal">Legal</string>

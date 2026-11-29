@@ -319,7 +319,7 @@
     <string name="taskbar_label">Upau wa kazi</string>
     <string name="enable_taskbar_experimental">Washa Upau wa Kazi (Majaribio)</string>
     <!-- about/About.kt -->
-    <string name="news">Habari</string>
+    <string name="releases">Habari</string>
     <string name="support">Msaada</string>
     <string name="product">Bidhaa</string>
     <string name="design_and_development">Kubuni &amp; Kujenga</string>
