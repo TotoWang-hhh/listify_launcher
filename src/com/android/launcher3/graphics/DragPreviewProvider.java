@@ -102,6 +102,16 @@ public class DragPreviewProvider {
             height = mView.getHeight();
         }
 
+        if (mView instanceof BubbleTextView btv && btv.isAllAppsListRow()) {
+            // Copy at the displayed icon size: the cached drawable's intrinsic size can differ.
+            // Also avoid changing the source row's pressed/dot state during hidden pre-drag.
+            Drawable icon = btv.getIcon().getConstantState().newDrawable().mutate();
+            int inset = blurSizeOutline / 2;
+            icon.setBounds(inset, inset, inset + width, inset + height);
+            return new FastBitmapDrawable(BitmapRenderer.createHardwareBitmap(
+                    width + blurSizeOutline, height + blurSizeOutline, icon::draw));
+        }
+
         if (mView instanceof BubbleTextView btv
                 && btv.getIconDisplay() == DISPLAY_SEARCH_RESULT_APP_ROW) {
             FastBitmapDrawable icon = ((BubbleTextView) mView).getIcon();
@@ -146,6 +156,17 @@ public class DragPreviewProvider {
             // App widgets are technically scaled, but are drawn at their expected size -- so the
             // app widget scale should not affect the scale of the preview.
             scale /= ((LauncherAppWidgetHostView) mView).getScaleToFit();
+        }
+
+        if (mView instanceof BubbleTextView btv && btv.isAllAppsListRow()) {
+            btv.getSourceVisualDragBounds(mTempRect);
+            // The preview contains only the icon, not the full-width list row. Position its
+            // center over the source icon (also handles icons on the right in RTL layouts).
+            outPos[0] = Math.round(outPos[0] + scale * mTempRect.exactCenterX()
+                    - preview.getIntrinsicWidth() / 2f);
+            outPos[1] = Math.round(outPos[1] + scale * mTempRect.exactCenterY()
+                    - preview.getIntrinsicHeight() / 2f);
+            return scale;
         }
 
         outPos[0] = Math.round(outPos[0] -

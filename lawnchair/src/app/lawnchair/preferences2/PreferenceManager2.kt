@@ -299,6 +299,18 @@ class PreferenceManager2 private constructor(private val context: Context) :
         onSet = { reloadHelper.recreate() },
     )
 
+    val alphabetIndexBarHeight = preference(
+        key = floatPreferencesKey(name = "all_apps_alphabet_index_bar_height"),
+        defaultValue = 0.6f,
+        onSet = { reloadHelper.recreate() },
+    )
+
+    val alphabetIndexBarVerticalOffset = preference(
+        key = floatPreferencesKey(name = "all_apps_alphabet_index_bar_vertical_offset"),
+        defaultValue = 0f,
+        onSet = { reloadHelper.recreate() },
+    )
+
     val oppositeSideTrigger = preference(
         key = booleanPreferencesKey(name = "all_apps_opposite_side_trigger"),
         defaultValue = false,

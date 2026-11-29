@@ -37,15 +37,12 @@ import com.android.launcher3.R;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
-import com.android.launcher3.util.LabelComparator;
 import com.android.launcher3.views.ActivityContext;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.TreeMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -101,7 +98,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
     private final ArrayList<AdapterItem> mSearchResults = new ArrayList<>();
     private final SpannableString mPrivateProfileAppScrollerBadge;
     private BaseAllAppsAdapter<T> mAdapter;
-    private AppInfoComparator mAppNameComparator;
+    private AllAppsAlphabeticalIndex mAppNameComparator = new AllAppsAlphabeticalIndex();
     private int mNumAppsPerRowAllApps;
     private int mNumAppRowsInAdapter;
     public Predicate<ItemInfo> mItemFilter;
@@ -110,7 +107,6 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
             WorkProfileManager workProfileManager, PrivateProfileManager privateProfileManager) {
         mAllAppsStore = appsStore;
         mActivityContext = ActivityContext.lookupContext(context);
-        mAppNameComparator = new AppInfoComparator(context);
         mWorkProviderManager = workProfileManager;
         mPrivateProviderManager = privateProfileManager;
         mNumAppsPerRowAllApps = mActivityContext.getDeviceProfile().numShownAllAppsColumns;
@@ -227,6 +223,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         // Sort the list of apps
         mApps.clear();
         mPrivateApps.clear();
+        mAppNameComparator = new AllAppsAlphabeticalIndex();
 
         Stream<AppInfo> appSteam = Stream.of(mAllAppsStore.getApps());
         Stream<AppInfo> privateAppStream = Stream.of(mAllAppsStore.getApps());
@@ -240,24 +237,6 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         }
         appSteam = appSteam.sorted(mAppNameComparator);
         privateAppStream = privateAppStream.sorted(mAppNameComparator);
-
-        // As a special case for some languages (currently only Simplified Chinese), we
-        // may need to
-        // coalesce sections
-        Locale curLocale = mActivityContext.getResources().getConfiguration().locale;
-        boolean localeRequiresSectionSorting = curLocale.equals(Locale.SIMPLIFIED_CHINESE);
-        if (localeRequiresSectionSorting) {
-            // Compute the section headers. We use a TreeMap with the section name
-            // comparator to
-            // ensure that the sections are ordered when we iterate over it later
-            appSteam = appSteam.collect(Collectors.groupingBy(
-                    info -> info.sectionName,
-                    () -> new TreeMap<>(new LabelComparator()),
-                    Collectors.toCollection(ArrayList::new)))
-                    .values()
-                    .stream()
-                    .flatMap(ArrayList::stream);
-        }
 
         appSteam.forEachOrdered(mApps::add);
         privateAppStream.forEachOrdered(mPrivateApps::add);
@@ -419,7 +398,7 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
                 mAdapterItems.add(AdapterItem.asApp(info));
             }
 
-            String sectionName = info.sectionName;
+            String sectionName = mAppNameComparator.section(info);
             // Create a new section if the section names do not match
             if (!sectionName.equals(lastSectionName)) {
                 lastSectionName = sectionName;

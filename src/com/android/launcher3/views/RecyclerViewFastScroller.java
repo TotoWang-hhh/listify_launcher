@@ -51,7 +51,9 @@ import com.android.launcher3.util.Themes;
 import java.util.Collections;
 import java.util.List;
 
+import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.tokens.ColorTokens;
+import com.patrykmichalik.opto.core.PreferenceExtensionsKt;
 
 /**
  * The track and scrollbar that shows when you scroll the list.
@@ -141,7 +143,13 @@ public class RecyclerViewFastScroller extends View {
     private int mDownX;
     private int mDownY;
     private int mLastY;
+    public static final String ALPHABET_INDEX = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
     private boolean mShowAlphabetIndex;
+    private final float mAlphabetIndexHeightFraction;
+    private final float mAlphabetIndexVerticalOffsetFraction;
+    // Coordinates relative to the available scrollbar track (excluding getScrollBarTop()).
+    private final RectF mAlphabetIndexBounds = new RectF();
     private boolean mForceDragOnNextDown;
     private int mCurrentAlphabetIndex = -1;
     private final Paint mAlphabetPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -165,12 +173,27 @@ public class RecyclerViewFastScroller extends View {
         mForceDragOnNextDown = true;
     }
 
-    private boolean isAlphabetIndexHit(int x) {
-        float center = getWidth() / 2f;
-        float indexCenter = center + (Utilities.isRtl(getResources()) ? 7f : -7f)
-                * getResources().getDisplayMetrics().density;
-        float hitWidth = getResources().getDisplayMetrics().density * 16f;
-        return Math.abs(x - indexCenter) <= hitWidth / 2f;
+    private void updateAlphabetIndexBounds() {
+        float trackHeight = Math.max(0, mRv.getScrollbarTrackHeight());
+        float height = Math.min(trackHeight,
+                getResources().getDisplayMetrics().heightPixels * mAlphabetIndexHeightFraction);
+        float offsetPx = getResources().getDisplayMetrics().heightPixels
+                * mAlphabetIndexVerticalOffsetFraction;
+        float top = Utilities.boundToRange((trackHeight - height) / 2f + offsetPx,
+                0f, Math.max(0f, trackHeight - height));
+        float density = getResources().getDisplayMetrics().density;
+        float center = getWidth() / 2f
+                + (Utilities.isRtl(getResources()) ? 7f : -7f) * density;
+        mAlphabetIndexBounds.set(center - 8f * density, top,
+                center + 8f * density, top + height);
+    }
+
+    private boolean isAlphabetIndexHit(int x, int y) {
+        updateAlphabetIndexBounds();
+        // The space above and below the letters belongs to the same touch strip.
+        return x >= mAlphabetIndexBounds.left && x < mAlphabetIndexBounds.right
+                && y >= -mRv.getScrollBarTop()
+                && y < getHeight() - mRv.getScrollBarTop();
     }
 
     private void startFastScrollAt(int y) {
@@ -192,6 +215,15 @@ public class RecyclerViewFastScroller extends View {
 
     public RecyclerViewFastScroller(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
+
+        float heightFraction = PreferenceExtensionsKt.firstBlocking(
+                PreferenceManager2.getInstance(context).getAlphabetIndexBarHeight());
+        mAlphabetIndexHeightFraction = Float.isNaN(heightFraction) ? 0.6f
+                : Utilities.boundToRange(heightFraction, 0.3f, 1f);
+        float offsetFraction = PreferenceExtensionsKt.firstBlocking(
+                PreferenceManager2.getInstance(context).getAlphabetIndexBarVerticalOffset());
+        mAlphabetIndexVerticalOffsetFraction = Float.isNaN(offsetFraction) ? 0f
+                : Utilities.boundToRange(offsetFraction, -0.5f, 0.5f);
 
         mTrackPaint = new Paint();
         mTrackPaint.setColor(ColorTokens.TextColorPrimary.resolveColor(getContext()));
@@ -306,7 +338,7 @@ public class RecyclerViewFastScroller extends View {
                     // touch sequence goes over the touch slop.
                     mRv.stopScroll();
                 }
-                if (mForceDragOnNextDown || (mShowAlphabetIndex && isAlphabetIndexHit(x))) {
+                if (mForceDragOnNextDown || (mShowAlphabetIndex && isAlphabetIndexHit(x, y))) {
                     mForceDragOnNextDown = false;
                     startFastScrollAt(y);
                 } else if (isNearThumb(x, y)) {
@@ -372,18 +404,24 @@ public class RecyclerViewFastScroller extends View {
         float boundedY = (float) Math.max(0, Math.min(bottom, y - mTouchOffsetY));
         float progress;
         if (mShowAlphabetIndex) {
-            float density = getResources().getDisplayMetrics().density;
-            float verticalPadding = 8f * density;
-            float rowHeight = Math.max(1f,
-                    (mRv.getScrollbarTrackHeight() - verticalPadding * 2) / (26f * 1.7f));
-            float pitch = rowHeight * 1.7f;
-            int letter = (int) Math.floor((boundedY - verticalPadding) / pitch);
-            letter = Math.max(0, Math.min(25, letter));
-            progress = (letter + 0.5f) / 26f;
+            updateAlphabetIndexBounds();
+            float height = mAlphabetIndexBounds.height();
+            int index = height <= 0 ? 0 : Utilities.boundToRange((int) Math.floor(
+                    (y - mAlphabetIndexBounds.top) * ALPHABET_INDEX.length() / height),
+                    0, ALPHABET_INDEX.length() - 1);
+            progress = (index + 0.5f) / ALPHABET_INDEX.length();
+            boundedY = Utilities.boundToRange(y, mAlphabetIndexBounds.top,
+                    mAlphabetIndexBounds.bottom);
         } else {
             progress = boundedY / bottom;
         }
-        CharSequence sectionName = mRv.scrollToPositionAtProgress(progress);
+        CharSequence sectionName;
+        if (mShowAlphabetIndex && mRv instanceof com.android.launcher3.allapps.AllAppsRecyclerView apps
+                && (y < mAlphabetIndexBounds.top || y >= mAlphabetIndexBounds.bottom)) {
+            sectionName = apps.scrollToAlphabetBoundary(y >= mAlphabetIndexBounds.bottom);
+        } else {
+            sectionName = mRv.scrollToPositionAtProgress(progress);
+        }
         if (!sectionName.equals(mPopupSectionName)) {
             mPopupSectionName = sectionName;
             mPopupView.setText(sectionName);
@@ -440,22 +478,23 @@ public class RecyclerViewFastScroller extends View {
         }
         if (mShowAlphabetIndex) {
             int saveCount = canvas.save();
-            float height = mRv.getScrollbarTrackHeight();
-            float density = getResources().getDisplayMetrics().density;
-            float verticalPadding = 8f * density;
-            float step = Math.max(1f, (height - verticalPadding * 2) / (26f * 1.7f));
-            float pitch = step * 1.7f;
-            mAlphabetPaint.setTextSize(step * 0.78f);
+            updateAlphabetIndexBounds();
+            float pitch = mAlphabetIndexBounds.height() / ALPHABET_INDEX.length();
+            // Height changes letter spacing, never the glyph size.
+            mAlphabetPaint.setTextSize(android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_SP, 10f,
+                    getResources().getDisplayMetrics()));
             Paint.FontMetrics metrics = mAlphabetPaint.getFontMetrics();
             float lineHeight = metrics.descent - metrics.ascent;
-            float x = getWidth() / 2f + (Utilities.isRtl(getResources()) ? 7f : -7f) * density;
-            for (int i = 0; i < 26; i++) {
+            float x = mAlphabetIndexBounds.centerX();
+            for (int i = 0; i < ALPHABET_INDEX.length(); i++) {
                 mAlphabetPaint.setColor(i == mCurrentAlphabetIndex
                         ? Themes.getColorAccent(getContext())
                         : ColorTokens.TextColorPrimary.resolveColor(getContext()));
-                float rowTop = mRv.getScrollBarTop() + verticalPadding + i * pitch;
-                float baseline = rowTop + (step - lineHeight) / 2f - metrics.ascent;
-                canvas.drawText(String.valueOf((char) ('A' + i)), x, baseline, mAlphabetPaint);
+                float rowTop = mRv.getScrollBarTop() + mAlphabetIndexBounds.top + i * pitch;
+                float baseline = rowTop + (pitch - lineHeight) / 2f - metrics.ascent;
+                canvas.drawText(String.valueOf(ALPHABET_INDEX.charAt(i)), x, baseline,
+                        mAlphabetPaint);
             }
             canvas.restoreToCount(saveCount);
         }
@@ -493,6 +532,9 @@ public class RecyclerViewFastScroller extends View {
      * Returns whether the specified point is inside the thumb bounds.
      */
     private boolean isNearThumb(int x, int y) {
+        if (mShowAlphabetIndex) {
+            return isAlphabetIndexHit(x, y);
+        }
         int offset = y - mThumbOffsetY;
 
         return x >= 0 && x < getWidth() && offset >= 0 && offset <= mThumbHeight;
@@ -503,7 +545,8 @@ public class RecyclerViewFastScroller extends View {
      * beginning at this point.
      */
     public boolean shouldBlockIntercept(int x, int y) {
-        return isNearThumb(x, y);
+        return mShowAlphabetIndex
+                ? isAlphabetIndexHit(x, y - mRv.getScrollBarTop()) : isNearThumb(x, y);
     }
 
     /**
@@ -533,14 +576,19 @@ public class RecyclerViewFastScroller extends View {
     }
 
     public boolean isHitInParent(float x, float y, Point outOffset) {
-        if (mThumbOffsetY < 0) {
+        if (mRv == null || getVisibility() != VISIBLE
+                || (!mShowAlphabetIndex && mThumbOffsetY < 0)) {
             return false;
         }
         getHitRect(sTempRect);
-        sTempRect.top += mRv.getScrollBarTop();
+        int trackTop = sTempRect.top + mRv.getScrollBarTop();
         if (outOffset != null) {
-            outOffset.set(sTempRect.left, sTempRect.top);
+            outOffset.set(sTempRect.left, trackTop);
         }
+        if (mShowAlphabetIndex) {
+            return isAlphabetIndexHit((int) x - sTempRect.left, (int) y - trackTop);
+        }
+        sTempRect.top = trackTop;
         return sTempRect.contains((int) x, (int) y);
     }
 

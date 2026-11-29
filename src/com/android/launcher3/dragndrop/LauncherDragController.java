@@ -31,6 +31,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.launcher3.AbstractFloatingView;
+import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DragSource;
 import com.android.launcher3.DropTarget;
 import com.android.launcher3.Launcher;
@@ -46,6 +47,10 @@ public class LauncherDragController extends DragController<Launcher> {
 
     private static final boolean PROFILE_DRAWING_DURING_DRAG = false;
     private final FlingToDeleteHelper mFlingToDeleteHelper;
+    private BubbleTextView mListDragSource;
+    private Object mListDragSourceTag;
+    private int mListDragOriginX;
+    private int mListDragOriginY;
 
     public LauncherDragController(Launcher launcher) {
         super(launcher);
@@ -78,8 +83,18 @@ public class LauncherDragController extends DragController<Launcher> {
             mLastTouch.y = mMotionDown.y = mOptions.simulatedDndStartPoint.y;
         }
 
-        final int registrationX = mMotionDown.x - dragLayerX;
-        final int registrationY = mMotionDown.y - dragLayerY;
+        // List rows may be pressed anywhere along their label. The dragged icon must follow
+        // the touch center, not retain that potentially row-wide initial press offset.
+        final int registrationX = options.isAllAppsListDrag && drawable != null
+                ? drawable.getIntrinsicWidth() / 2 : mMotionDown.x - dragLayerX;
+        final int registrationY = options.isAllAppsListDrag && drawable != null
+                ? drawable.getIntrinsicHeight() / 2 : mMotionDown.y - dragLayerY;
+        if (options.isAllAppsListDrag && originalView instanceof BubbleTextView) {
+            mListDragSource = (BubbleTextView) originalView;
+            mListDragSourceTag = mListDragSource.getTag();
+            mListDragOriginX = dragLayerX;
+            mListDragOriginY = dragLayerY;
+        }
 
         final int dragRegionLeft = dragRegion == null ? 0 : dragRegion.left;
         final int dragRegionTop = dragRegion == null ? 0 : dragRegion.top;
@@ -98,7 +113,8 @@ public class LauncherDragController extends DragController<Launcher> {
         if (originalView.getViewType() == DraggableView.DRAGGABLE_WIDGET) {
             scalePx = mIsInPreDrag ? 0f : getWidgetDragScalePx(drawable, view, dragInfo);
         } else {
-            scalePx = mIsInPreDrag ? res.getDimensionPixelSize(R.dimen.pre_drag_view_scale) : 0f;
+            scalePx = mIsInPreDrag && !options.isAllAppsListDrag
+                    ? res.getDimensionPixelSize(R.dimen.pre_drag_view_scale) : 0f;
         }
         final DragView dragView = mDragObject.dragView = drawable != null
                 ? new LauncherDragView(
@@ -122,8 +138,10 @@ public class LauncherDragController extends DragController<Launcher> {
         dragView.setItemInfo(dragInfo);
         mDragObject.dragComplete = false;
 
-        mDragObject.xOffset = mMotionDown.x - (dragLayerX + dragRegionLeft);
-        mDragObject.yOffset = mMotionDown.y - (dragLayerY + dragRegionTop);
+        mDragObject.xOffset = options.isAllAppsListDrag
+                ? registrationX - dragRegionLeft : mMotionDown.x - (dragLayerX + dragRegionLeft);
+        mDragObject.yOffset = options.isAllAppsListDrag
+                ? registrationY - dragRegionTop : mMotionDown.y - (dragLayerY + dragRegionTop);
 
         mDragDriver = DragDriver.create(this, mOptions, mFlingToDeleteHelper::recordMotionEvent);
         if (!mOptions.isAccessibleDrag) {
@@ -144,6 +162,10 @@ public class LauncherDragController extends DragController<Launcher> {
         }
 
         mActivity.getDragLayer().performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        if (options.isAllAppsListDrag && mIsInPreDrag) {
+            // Alpha remains hidden even if LauncherDragView receives a state visibility update.
+            dragView.setAlpha(0f);
+        }
         dragView.show(mLastTouch.x, mLastTouch.y);
         mDistanceSinceScroll = 0;
 
@@ -204,7 +226,42 @@ public class LauncherDragController extends DragController<Launcher> {
     }
 
     @Override
+    protected void callOnDragStart() {
+        if (mOptions.isAllAppsListDrag) {
+            DragView dragView = mDragObject.dragView;
+            if (mListDragSource != null && mListDragSource.getTag() == mListDragSourceTag) {
+                mListDragSource.setVisibility(View.INVISIBLE);
+            }
+            dragView.setAlpha(1f);
+            dragView.animatePickupFrom(mListDragOriginX, mListDragOriginY);
+        }
+        super.callOnDragStart();
+    }
+
+    @Override
+    protected void callOnDragEnd() {
+        super.callOnDragEnd();
+        if (mListDragSource != null) {
+            // RecyclerView may have rebound the row while the drawer was closing.
+            if (mListDragSource.getTag() == mListDragSourceTag) {
+                mListDragSource.setVisibility(View.VISIBLE);
+                mListDragSource.setIconVisible(true);
+                mListDragSource.setForceHideDot(false);
+            }
+            mListDragSource = null;
+            mListDragSourceTag = null;
+        }
+    }
+
+    @Override
     protected void endDrag() {
+        if (mOptions != null && mOptions.isAllAppsListDrag && mDragObject.dragView != null) {
+            mDragObject.dragView.cancelPickupAnimation();
+            if (mIsInPreDrag) {
+                // The preview was never visible, so there is nothing to animate back.
+                mDragObject.deferDragViewCleanupPostAnimation = false;
+            }
+        }
         super.endDrag();
         mFlingToDeleteHelper.releaseVelocityTracker();
     }

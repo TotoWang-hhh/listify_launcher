@@ -188,10 +188,29 @@ fun AppDrawerPreferences(
             )
             ExpandAndShrink(visible = showScrollbarAdapter.state.value) {
                 DividerColumn {
+                    val alphabetIndexAdapter = prefs2.showAlphabetIndexBar.getAdapter()
                     SwitchPreference(
                         label = stringResource(id = R.string.pref_all_apps_alphabet_index_bar),
-                        adapter = prefs2.showAlphabetIndexBar.getAdapter(),
+                        adapter = alphabetIndexAdapter,
                     )
+                    ExpandAndShrink(visible = alphabetIndexAdapter.state.value) {
+                        DividerColumn {
+                            SliderPreference(
+                                label = stringResource(id = R.string.pref_all_apps_alphabet_index_bar_height),
+                                adapter = prefs2.alphabetIndexBarHeight.getAdapter(),
+                                valueRange = 0.3f..1f,
+                                step = 0.05f,
+                                showAsPercentage = true,
+                            )
+                            SliderPreference(
+                                label = stringResource(id = R.string.pref_all_apps_alphabet_index_bar_vertical_offset),
+                                adapter = prefs2.alphabetIndexBarVerticalOffset.getAdapter(),
+                                valueRange = -0.5f..0.5f,
+                                step = 0.01f,
+                                showAsPercentage = true,
+                            )
+                        }
+                    }
                     SwitchPreference(
                         label = stringResource(id = R.string.pref_all_apps_opposite_side_trigger),
                         adapter = prefs2.oppositeSideTrigger.getAdapter(),

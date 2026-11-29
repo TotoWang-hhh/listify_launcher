@@ -1872,6 +1872,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     public DragView beginDragShared(View child, DraggableView draggableView, DragSource source,
             ItemInfo dragObject, DragPreviewProvider previewProvider, DragOptions dragOptions) {
 
+        final boolean isAllAppsListRow = child instanceof BubbleTextView
+                && ((BubbleTextView) child).isAllAppsListRow();
+        dragOptions.isAllAppsListDrag = isAllAppsListRow
+                && !dragOptions.isAccessibleDrag && !dragOptions.isKeyboardDrag
+                && dragOptions.simulatedDndStartPoint == null;
+
         float iconScale = 1f;
         if (child instanceof BubbleTextView) {
             Drawable icon = ((BubbleTextView) child).getIcon();
@@ -1911,7 +1917,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         if (draggableView != null) {
             draggableView.getSourceVisualDragBounds(dragRect);
-            dragLayerY += dragRect.top;
+            if (isAllAppsListRow && drawable != null) {
+                // The provider already returned the icon-only origin. Drag regions are local
+                // to that preview, rather than coordinates in the full source row.
+                dragRect.offsetTo(previewProvider.previewPadding / 2,
+                        previewProvider.previewPadding / 2);
+            } else {
+                dragLayerY += dragRect.top;
+            }
         }
 
         if (child.getParent() instanceof ShortcutAndWidgetContainer) {

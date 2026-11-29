@@ -678,6 +678,11 @@ public class Launcher extends StatefulActivity<LauncherState>
             return topView;
         }
 
+        // Search Back clears the query while keeping the drawer open.
+        if (isInState(ALL_APPS) && mAppsView.isSearching()) {
+            return mAppsView::exitSearchToAllApps;
+        }
+
         // #4 state handler
         return new OnBackPressedHandler() {
             @Override

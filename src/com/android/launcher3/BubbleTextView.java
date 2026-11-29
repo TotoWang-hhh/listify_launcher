@@ -1253,6 +1253,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         return mIconSize;
     }
 
+    /** Whether this is an app drawer list row, with the icon beside its label. */
+    public boolean isAllAppsListRow() {
+        return mDisplay == DISPLAY_ALL_APPS && mLayoutHorizontal;
+    }
+
     public boolean isDisplaySearchResult() {
         return mDisplay == DISPLAY_SEARCH_RESULT
                 || mDisplay == DISPLAY_SEARCH_RESULT_SMALL
@@ -1339,30 +1344,27 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      */
     public PreDragCondition startLongPressAction() {
         PopupContainerWithArrow popup = PopupContainerWithArrow.showForIcon(this);
-        if (popup == null) return null;
-        PreDragCondition popupCondition = popup.createPreDragCondition(false);
+        if (!isAllAppsListRow()) {
+            return popup == null ? null : popup.createPreDragCondition(true);
+        }
+        if (popup != null) {
+            // The drag controller owns source/preview visibility for drawer list rows.
+            return popup.createPreDragCondition(false);
+        }
+        // Apps without a popup still wait for intentional movement before picking up the icon.
+        final int threshold = getResources().getDimensionPixelSize(
+                R.dimen.deep_shortcuts_start_drag_threshold);
         return new PreDragCondition() {
             @Override
             public boolean shouldStartDrag(double distanceDragged) {
-                return popupCondition.shouldStartDrag(distanceDragged);
+                return distanceDragged > threshold;
             }
 
             @Override
-            public void onPreDragStart(DropTarget.DragObject dragObject) {
-                // Keep the source icon in its list cell while the shortcut popup is shown.
-            }
+            public void onPreDragStart(DropTarget.DragObject dragObject) { }
 
             @Override
-            public void onPreDragEnd(DropTarget.DragObject dragObject, boolean dragStarted) {
-                if (dragStarted) {
-                    setVisibility(INVISIBLE);
-                }
-            }
-
-            @Override
-            public android.graphics.Point getDragOffset() {
-                return popupCondition.getDragOffset();
-            }
+            public void onPreDragEnd(DropTarget.DragObject dragObject, boolean dragStarted) { }
         };
     }
 

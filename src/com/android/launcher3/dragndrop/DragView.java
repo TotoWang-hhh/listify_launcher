@@ -111,6 +111,7 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
     private int mLastTouchY;
     private int mAnimatedShiftX;
     private int mAnimatedShiftY;
+    private boolean mIsListPickupAnimation;
 
     // Below variable only needed IF FeatureFlags.LAUNCHER3_SPRING_ICONS is {@code true}
     private Drawable mBgSpringDrawable, mFgSpringDrawable;
@@ -463,6 +464,29 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
      */
     public abstract void animateTo(int toTouchX, int toTouchY, Runnable onCompleteRunnable,
                                    int duration);
+
+    /** Reveals a list icon at its source, then decelerates into following the touch center. */
+    public void animatePickupFrom(int sourceX, int sourceY) {
+        mIsListPickupAnimation = true;
+        mShiftAnim.setDuration(220);
+        mShiftAnim.setInterpolator(Interpolators.DECELERATE_1_5);
+        animateShift(sourceX - (mLastTouchX - mRegistrationX),
+                sourceY - (mLastTouchY - mRegistrationY));
+    }
+
+    /** Stops pickup updates before a drop animation takes ownership of translation. */
+    public void cancelPickupAnimation() {
+        if (mIsListPickupAnimation) {
+            mShiftAnim.cancel();
+            mIsListPickupAnimation = false;
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        cancelPickupAnimation();
+        super.onDetachedFromWindow();
+    }
 
     public void animateShift(final int shiftX, final int shiftY) {
         if (mShiftAnim.isStarted()) return;

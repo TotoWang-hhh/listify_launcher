@@ -147,6 +147,12 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
 
     @Override
     protected boolean canInterceptTouch(MotionEvent ev) {
+        // The base controller latches this DOWN result in mNoIntercept for the whole
+        // sequence. Check before the running-animation shortcut can claim the gesture.
+        if (mLauncher.isInState(ALL_APPS) && (mLauncher.getAppsView().isSearching()
+                || mLauncher.getAppsView().isFastScrollTouch(ev))) {
+            return false;
+        }
         if (mCurrentAnimation != null) {
             // If we are already animating from a previous state, we can intercept.
             return true;
@@ -159,15 +165,6 @@ public class AllAppsSwipeController extends AbstractStateChangeTouchController {
             return false;
         }
         if (mLauncher.isInState(ALL_APPS)) {
-            app.lawnchair.preferences2.PreferenceManager2 prefs2 =
-                    app.lawnchair.preferences2.PreferenceManager2.getInstance(mLauncher);
-            boolean oppositeSide = com.patrykmichalik.opto.core.PreferenceExtensionsKt.firstBlocking(
-                    prefs2.getOppositeSideTrigger());
-            float leftEdgeWidth = com.android.launcher3.testing.shared.ResourceUtils.pxFromDp(
-                    48, mLauncher.getResources().getDisplayMetrics());
-            if (oppositeSide && ev.getX() < leftEdgeWidth) {
-                return false;
-            }
             if (!mLauncher.getAppsView().shouldContainerScroll(ev)) {
                 return false;
             }

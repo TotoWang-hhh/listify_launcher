@@ -133,7 +133,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         searchIcon.setColorFilter(appLabelColor)
         micIcon.setColorFilter(appLabelColor)
         lensIcon.setColorFilter(appLabelColor)
-        input.setHint(R.string.all_apps_search_bar_hint)
+        updateSearchPlaceholder()
         updateSearchAlignment()
 
         val shouldShowIcons = prefs2.matchHotseatQsbStyle.firstBlocking()
@@ -202,11 +202,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         val currentPaddingRight = initialPaddingRight
         input.onFocusChangeListener = OnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
-                if (prefs2.searchAlgorithm.firstBlocking() != LawnchairSearchAlgorithm.APP_SEARCH) {
-                    input.setHint(R.string.all_apps_device_search_hint)
-                } else {
-                    input.setHint(R.string.all_apps_search_bar_hint)
-                }
+                updateSearchPlaceholder()
                 updateSearchAlignment()
 
                 if (input.text.toString().isEmpty()) {
@@ -227,8 +223,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
                 animatePadding(currentPaddingLeft, currentPaddingRight)
                 focusedResultTitle = ""
-                focusedResultTitle = ""
-                input.hint = context.getString(R.string.all_apps_search_bar_hint)
+                updateSearchPlaceholder()
                 hint.text = ""
                 updateSearchAlignment()
             }
@@ -260,6 +255,14 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             isInvisible = true
             layoutParams.height = 0
         }
+    }
+
+    private fun updateSearchPlaceholder() {
+        input.setHint(
+            if (prefs2.searchAlgorithm.firstBlocking() == LawnchairSearchAlgorithm.APP_SEARCH)
+                R.string.all_apps_search_bar_hint
+            else R.string.all_apps_device_search_hint,
+        )
     }
 
     private fun updateSearchAlignment() {
@@ -366,8 +369,30 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         }
     }
 
+    private var searchBackRegistered = false
+    private val searchBackCallback by lazy {
+        android.window.OnBackInvokedCallback { appsView.exitSearchToAllApps() }
+    }
+
+    private fun updateSearchBackCallback() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return
+        val enabled = isAttachedToWindow && ::appsView.isInitialized &&
+            launcher.isInState(LauncherState.ALL_APPS) && appsView.isSearching
+        if (enabled == searchBackRegistered) return
+        if (enabled) {
+            // Handle search Back before the IME so one gesture also clears the query.
+            launcher.onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, searchBackCallback,
+            )
+        } else {
+            launcher.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(searchBackCallback)
+        }
+        searchBackRegistered = enabled
+    }
+
     override fun onGlobalLayout() {
         canShowHint = input.layout?.getEllipsisCount(0) == 0
+        updateSearchBackCallback()
     }
 
     override fun onAttachedToWindow() {
@@ -380,6 +405,10 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         super.onDetachedFromWindow()
         appsView.appsStore?.removeUpdateListener(this)
         input.viewTreeObserver.removeOnGlobalLayoutListener(this)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && searchBackRegistered) {
+            launcher.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(searchBackCallback)
+            searchBackRegistered = false
+        }
     }
 
     override fun onAppsUpdated() {
@@ -398,6 +427,10 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             this,
         )
         input.initialize(appsView)
+        input.setOnBackKeyListener {
+            appsView.exitSearchToAllApps()
+            true
+        }
     }
 
     override fun resetSearch() {

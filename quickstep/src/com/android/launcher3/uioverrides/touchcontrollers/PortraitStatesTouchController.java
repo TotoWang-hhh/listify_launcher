@@ -56,6 +56,13 @@ public class PortraitStatesTouchController extends AbstractStateChangeTouchContr
 
     @Override
     protected boolean canInterceptTouch(MotionEvent ev) {
+        // Check before the running-animation shortcut: the first DOWN after opening
+        // must belong to fast scrolling even while the drawer is still settling.
+        // AbstractStateChangeTouchController latches this decision for the gesture.
+        if (mLauncher.isInState(ALL_APPS) && (mLauncher.getAppsView().isSearching()
+                || mLauncher.getAppsView().isFastScrollTouch(ev))) {
+            return false;
+        }
         // If we are swiping to all apps instead of overview, allow it from anywhere.
         boolean interceptAnywhere = mLauncher.isInState(NORMAL);
         if (mCurrentAnimation != null) {

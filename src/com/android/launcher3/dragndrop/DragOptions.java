@@ -37,6 +37,9 @@ public class DragOptions {
      */
     public Point simulatedDndStartPoint = null;
 
+    /** Drawer list icons stay at the source during pre-drag, then move to the touch center. */
+    public boolean isAllAppsListDrag = false;
+
     /** Determines when a pre-drag should transition to a drag. By default, this is immediate. */
     public PreDragCondition preDragCondition = null;
 

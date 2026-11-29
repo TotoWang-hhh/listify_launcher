@@ -189,6 +189,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected SearchUiManager mSearchUiManager;
     protected boolean mUsingTabs;
     protected RecyclerViewFastScroller mTouchHandler;
+    private boolean mOppositeSideFastScroll;
+    private long mFastScrollDownTime = -1;
 
     /**
      * {@code true} when rendered view is in search state instead of the scroll
@@ -498,6 +500,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     public boolean shouldContainerScroll(MotionEvent ev) {
+        if (isSearching()) return false;
+        // Protect the first edge gesture after opening as well as subsequent gestures.
+        // All state controllers use this entry point; no prior scroller drag is required.
+        if (isFastScrollTouch(ev)) {
+            return false;
+        }
         BaseDragLayer dragLayer = mActivityContext.getDragLayer();
         // IF the MotionEvent is inside the search box or handle area, and the container
         // keeps on
@@ -627,6 +635,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     public boolean isSearching() {
         return mIsSearching;
+    }
+
+    /** Leave search without changing the launcher's ALL_APPS state. */
+    public void exitSearchToAllApps() {
+        mActivityContext.hideKeyboard();
+        mSearchUiManager.resetSearch();
+        animateToSearchState(false);
+        requestFocus();
     }
 
     @Override
@@ -1154,70 +1170,106 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 .log(LAUNCHER_ALLAPPS_COUNT);
     }
 
+    /** Checks a DragLayer event without starting or changing a fast-scroll gesture. */
+    public boolean isFastScrollTouch(MotionEvent ev) {
+        float[] point = {ev.getX(), ev.getY()};
+        mActivityContext.getDragLayer().mapCoordInSelfToDescendant(this, point);
+        return getFastScrollTouchRegion(point[0], point[1]) != 0;
+    }
+
+    private boolean isPointOverView(float x, float y, View view) {
+        if (view == null || !view.isShown()) {
+            return false;
+        }
+        float[] point = {x, y};
+        Utilities.mapCoordInSelfToDescendant(view, this, point);
+        return point[0] >= 0 && point[0] < view.getWidth()
+                && point[1] >= 0 && point[1] < view.getHeight();
+    }
+
+    private boolean isFastScrollInAllApps() {
+        // LauncherAllAppsContainerView.isInAllApps requires a stable state, but a
+        // running ALL_APPS animation must not let the swipe controller steal DOWN.
+        return mActivityContext instanceof Launcher launcher
+                ? launcher.isInState(LauncherState.ALL_APPS) : isInAllApps();
+    }
+
+    // 0: outside, 1: scrollbar, 2: opposite edge. All inputs are in apps coordinates.
+    private int getFastScrollTouchRegion(float x, float y) {
+        if (!isFastScrollInAllApps() || isSearching()
+                || isPointOverView(x, y, mSearchContainer)
+                || isPointOverView(x, y, mBottomSheetHandleArea)) {
+            return 0;
+        }
+        AllAppsRecyclerView rv = getActiveRecyclerView();
+        RecyclerViewFastScroller scroller = rv == null ? null : rv.getScrollbar();
+        if (scroller == null || !scroller.isShown()) {
+            return 0;
+        }
+        float[] point = {x, y};
+        Utilities.mapCoordInSelfToDescendant(scroller, this, point);
+        if (scroller.isHitInParent(point[0] + scroller.getLeft(),
+                point[1] + scroller.getTop(), null)) {
+            return 1;
+        }
+        // Include the blank space above and below the letters, but exclude the search bar.
+        if (PreferenceExtensionsKt.firstBlocking(pref2.getOppositeSideTrigger())
+                && x >= 0 && x < Math.min(getWidth(),
+                        ResourceUtils.pxFromDp(48, getResources().getDisplayMetrics()))
+                && point[1] >= 0 && point[1] < scroller.getHeight()) {
+            return 2;
+        }
+        return 0;
+    }
+
+    /** Dispatch in scroller coordinates, with the track origin expected by the scroller. */
+    private boolean handleFastScrollTouch(MotionEvent ev) {
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            // ViewGroup may deliver the same DOWN to both intercept and touch.
+            if (mFastScrollDownTime == ev.getDownTime()) {
+                return mTouchHandler != null && mTouchHandler.isDraggingThumb();
+            }
+            mFastScrollDownTime = ev.getDownTime();
+            int region = getFastScrollTouchRegion(ev.getX(), ev.getY());
+            mTouchHandler = region == 0 ? null : getActiveRecyclerView().getScrollbar();
+            mOppositeSideFastScroll = region == 2;
+            if (mTouchHandler != null) {
+                mFastScrollerOffset.set(0, getActiveRecyclerView().getScrollBarTop());
+            }
+            if (mOppositeSideFastScroll && mTouchHandler != null) {
+                mTouchHandler.armOppositeSideTrigger();
+            }
+        }
+        if (mTouchHandler == null) {
+            return false;
+        }
+        float[] point = {ev.getX(), ev.getY()};
+        Utilities.mapCoordInSelfToDescendant(mTouchHandler, this, point);
+        MotionEvent localEvent = MotionEvent.obtain(ev);
+        localEvent.setLocation(mOppositeSideFastScroll
+                ? mTouchHandler.getWidth() / 2f : point[0], point[1]);
+        boolean handled = mTouchHandler.handleTouchEvent(localEvent, mFastScrollerOffset);
+        localEvent.recycle();
+        return handled;
+    }
+
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
-        // The AllAppsContainerView houses the QSB and is hence visible from the
-        // Workspace
-        // Overview states. We shouldn't intercept for the scrubber in these cases.
-        if (!isInAllApps()) {
+        // The container also houses the workspace QSB.
+        if (!isFastScrollInAllApps()) {
             mTouchHandler = null;
             return false;
         }
-
-        boolean oppositeSide = PreferenceExtensionsKt.firstBlocking(pref2.getOppositeSideTrigger());
-        if (ev.getAction() == MotionEvent.ACTION_DOWN) {
-            AllAppsRecyclerView rv = getActiveRecyclerView();
-            if (rv != null && rv.getScrollbar() != null) {
-                if (rv.getScrollbar().isHitInParent(ev.getX(), ev.getY(), mFastScrollerOffset)) {
-                    mTouchHandler = rv.getScrollbar();
-                } else if (oppositeSide && ev.getX() < ResourceUtils.pxFromDp(48, getResources().getDisplayMetrics())) {
-                    mTouchHandler = rv.getScrollbar();
-                    mFastScrollerOffset.set(
-                            (int) ev.getX() - rv.getScrollbar().getLeft()
-                                    - rv.getScrollbar().getWidth() / 2,
-                            rv.getScrollbar().getTop() + rv.getScrollBarTop());
-                    rv.getScrollbar().armOppositeSideTrigger();
-                } else {
-                    mTouchHandler = null;
-                }
-            } else {
-                mTouchHandler = null;
-            }
-        }
-        if (mTouchHandler != null) {
-            return mTouchHandler.handleTouchEvent(ev, mFastScrollerOffset);
-        }
-        return false;
+        return handleFastScrollTouch(ev);
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
-        if (!isInAllApps()) {
+        if (!isFastScrollInAllApps()) {
             return false;
         }
-
-        boolean oppositeSide = PreferenceExtensionsKt.firstBlocking(pref2.getOppositeSideTrigger());
-        if (ev.getAction() == MotionEvent.ACTION_DOWN) {
-            AllAppsRecyclerView rv = getActiveRecyclerView();
-            if (rv != null && rv.getScrollbar() != null) {
-                if (rv.getScrollbar().isHitInParent(ev.getX(), ev.getY(), mFastScrollerOffset)) {
-                    mTouchHandler = rv.getScrollbar();
-                } else if (oppositeSide && ev.getX() < ResourceUtils.pxFromDp(48, getResources().getDisplayMetrics())) {
-                    mTouchHandler = rv.getScrollbar();
-                    mFastScrollerOffset.set(
-                            (int) ev.getX() - rv.getScrollbar().getLeft()
-                                    - rv.getScrollbar().getWidth() / 2,
-                            rv.getScrollbar().getTop() + rv.getScrollBarTop());
-                    rv.getScrollbar().armOppositeSideTrigger();
-                } else {
-                    mTouchHandler = null;
-                }
-            } else {
-                mTouchHandler = null;
-            }
-        }
+        handleFastScrollTouch(ev);
         if (mTouchHandler != null) {
-            mTouchHandler.handleTouchEvent(ev, mFastScrollerOffset);
             return true;
         }
         if (isSearching()
@@ -1744,7 +1796,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 if (isSearchBarFloating()) {
                     bottomOffset += mSearchContainer.getHeight();
                 }
-                mRecyclerView.setPadding(mPadding.left, mPadding.top, mPadding.right,
+                int topOffset = PreferenceExtensionsKt.firstBlocking(pref2.getDrawerLayoutMode()) == 1
+                        ? mActivityContext.getDeviceProfile().allAppsCellHeightPx / 2 : 0;
+                mRecyclerView.setPadding(mPadding.left, mPadding.top + topOffset, mPadding.right,
                         mPadding.bottom + bottomOffset);
             }
         }

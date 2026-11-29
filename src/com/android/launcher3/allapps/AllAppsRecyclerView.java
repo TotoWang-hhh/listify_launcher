@@ -34,6 +34,7 @@ import static com.android.launcher3.util.LogConfig.SEARCH_LOGGING;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.text.Spanned;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.View;
@@ -52,6 +53,7 @@ import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.views.ActivityContext;
+import com.android.launcher3.views.RecyclerViewFastScroller;
 
 import java.util.List;
 
@@ -107,14 +109,34 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         int firstVisible = getLayoutManager() instanceof LinearLayoutManager layoutManager
                 ? layoutManager.findFirstVisibleItemPosition() : 0;
         List<AlphabeticalAppsList.FastScrollSectionInfo> sections = mApps.getFastScrollerSections();
-        AlphabeticalAppsList.FastScrollSectionInfo current = sections.get(0);
+        int currentIndex = -1;
         for (AlphabeticalAppsList.FastScrollSectionInfo section : sections) {
             if (section.position > firstVisible) break;
-            current = section;
+            // Non-app sections clear the highlight instead of becoming the '#' group.
+            currentIndex = getAlphabetIndex(section);
         }
-        String name = current.sectionName.toString();
-        int letter = name.isEmpty() ? -1 : Character.toUpperCase(name.charAt(0)) - 'A';
-        mScrollbar.setCurrentAlphabetIndex(letter >= 0 && letter < 26 ? letter : -1);
+        mScrollbar.setCurrentAlphabetIndex(currentIndex);
+    }
+
+    private int getAlphabetIndex(AlphabeticalAppsList.FastScrollSectionInfo section) {
+        List<AllAppsGridAdapter.AdapterItem> items = mApps.getAdapterItems();
+        if (section.position < 0 || section.position >= items.size()
+                || section.sectionName == null || section.sectionName instanceof Spanned) {
+            return -1;
+        }
+        AllAppsGridAdapter.AdapterItem item = items.get(section.position);
+        if (item.viewType != BaseAllAppsAdapter.VIEW_TYPE_ICON || item.itemInfo == null) {
+            return -1;
+        }
+        // Use the launcher's generated section, including system Pinyin sections for Chinese.
+        // Never derive a group from the raw app title or reorder the existing sections.
+        String name = section.sectionName.toString();
+        if (name.length() == 1) {
+            char letter = Character.toUpperCase(name.charAt(0));
+            int index = RecyclerViewFastScroller.ALPHABET_INDEX.indexOf(letter);
+            if (index >= 0) return index;
+        }
+        return 0;
     }
 
     /**
@@ -221,14 +243,13 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         List<AlphabeticalAppsList.FastScrollSectionInfo> fastScrollSections =
                 mApps.getFastScrollerSections();
         if (mShowAlphabetIndexBar) {
-            int letterIndex = Utilities.boundToRange((int) (touchFraction * 26), 0, 25);
-            char requestedLetter = (char) ('A' + letterIndex);
+            int count = RecyclerViewFastScroller.ALPHABET_INDEX.length();
+            int letterIndex = Utilities.boundToRange((int) (touchFraction * count), 0, count - 1);
             for (AlphabeticalAppsList.FastScrollSectionInfo section : fastScrollSections) {
-                String name = section.sectionName.toString();
-                if (!name.isEmpty() && Character.toUpperCase(name.charAt(0)) == requestedLetter) {
+                if (getAlphabetIndex(section) == letterIndex) {
                     mScrollbar.setCurrentAlphabetIndex(letterIndex);
                     mFastScrollHelper.smoothScrollToSection(section);
-                    return section.sectionName;
+                    return String.valueOf(RecyclerViewFastScroller.ALPHABET_INDEX.charAt(letterIndex));
                 }
             }
             return "";
@@ -242,6 +263,29 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         AlphabeticalAppsList.FastScrollSectionInfo section = fastScrollSections.get(index);
         mFastScrollHelper.smoothScrollToSection(section);
         return section.sectionName;
+    }
+
+    /** Blank space beyond the index goes to the actual beginning/end, even without # or Z apps. */
+    public CharSequence scrollToAlphabetBoundary(boolean bottom) {
+        if (mApps == null) return "";
+        List<AlphabeticalAppsList.FastScrollSectionInfo> sections = mApps.getFastScrollerSections();
+        for (int i = bottom ? sections.size() - 1 : 0;
+                i >= 0 && i < sections.size(); i += bottom ? -1 : 1) {
+            int index = getAlphabetIndex(sections.get(i));
+            if (index < 0) continue;
+            stopScroll();
+            if (getLayoutManager() instanceof LinearLayoutManager lm) {
+                if (bottom) {
+                    scrollToPosition(mApps.getAdapterItems().size() - 1);
+                    post(() -> scrollBy(0, computeVerticalScrollRange()));
+                } else {
+                    lm.scrollToPositionWithOffset(0, 0);
+                }
+            }
+            mScrollbar.setCurrentAlphabetIndex(index);
+            return String.valueOf(RecyclerViewFastScroller.ALPHABET_INDEX.charAt(index));
+        }
+        return "";
     }
 
     @Override
