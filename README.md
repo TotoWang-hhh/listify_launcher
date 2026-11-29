@@ -1,5 +1,5 @@
 # Listify Launcher
-[![GitHub Downloads](https://img.shields.io/github/downloads/totowang-hhh/lystify_launcher/total.svg?label=GitHub%20Downloads&logo=github)](https://github.com/LawnchairLauncher/lawnchair/releases)
+[![GitHub Downloads](https://img.shields.io/github/downloads/totowang-hhh/listify_launcher/total.svg?label=GitHub%20Downloads&logo=github)](https://github.com/LawnchairLauncher/lawnchair/releases)
 
 This is a fork of Lawnchair, which is aimed to provide a substitution of Niagara Launcher by introducing a list view for all apps drawer.
 
