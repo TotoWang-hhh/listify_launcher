@@ -182,6 +182,30 @@ public class AllAppsGridAdapter<T extends Context & ActivityContext> extends
         }
 
         @Override
+        protected int getSectionScrollTopOffset() {
+            // List mode already includes half a row in RecyclerView's top padding.
+            boolean listMode = com.patrykmichalik.opto.core.PreferenceExtensionsKt.firstBlocking(
+                    app.lawnchair.preferences2.PreferenceManager2.getInstance(mActivityContext)
+                            .getDrawerLayoutMode()) == 1;
+            return listMode ? 0 : mActivityContext.getDeviceProfile().allAppsCellHeightPx / 2;
+        }
+
+        @Override
+        protected boolean isSectionMeasurementBindingRequired(int viewType) {
+            // These heights are fixed before binding (XML / DeviceProfile). In particular,
+            // binding a private header just to measure would replace the profile manager's
+            // live header reference and could trigger pending animations.
+            return viewType != VIEW_TYPE_PRIVATE_SPACE_HEADER && viewType != VIEW_TYPE_ICON;
+        }
+
+        @Override
+        protected boolean isSectionHeightUniform(int viewType) {
+            // App cells have a fixed DeviceProfile height, in both grid and list modes.
+            // Other types (including folders and work/private headers) must be bound/measured.
+            return viewType == VIEW_TYPE_ICON;
+        }
+
+        @Override
         protected int incrementTotalHeight(Adapter adapter, int position, int heightUntilLastPos) {
             AllAppsGridAdapter.AdapterItem item = mApps.getAdapterItems().get(position);
             // only account for the first icon in the row since they are the same size

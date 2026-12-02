@@ -73,6 +73,7 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
     private final AllAppsFastScrollHelper mFastScrollHelper;
     private final boolean mShowAlphabetIndexBar;
     private int mCumulativeVerticalScroll;
+    private Runnable mPendingAlphabetBoundaryScroll;
 
     public AlphabeticalAppsList<?> mApps;
 
@@ -95,6 +96,62 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
         mFastScrollHelper = new AllAppsFastScrollHelper(this);
         mShowAlphabetIndexBar = PreferenceExtensionsKt.firstBlocking(
                 PreferenceManager2.getInstance(context).getShowAlphabetIndexBar());
+    }
+
+    @Override
+    public void setAdapter(@Nullable Adapter adapter) {
+        if (mFastScrollHelper != null) mFastScrollHelper.onAdapterChanged(null);
+        cancelPendingAlphabetBoundaryScroll();
+        super.setAdapter(adapter);
+        if (mFastScrollHelper != null) mFastScrollHelper.onAdapterChanged(adapter);
+    }
+
+    @Override
+    public void swapAdapter(@Nullable Adapter adapter, boolean removeAndRecycleExistingViews) {
+        if (mFastScrollHelper != null) mFastScrollHelper.onAdapterChanged(null);
+        cancelPendingAlphabetBoundaryScroll();
+        super.swapAdapter(adapter, removeAndRecycleExistingViews);
+        if (mFastScrollHelper != null) mFastScrollHelper.onAdapterChanged(adapter);
+    }
+
+    @Override
+    public void setLayoutManager(@Nullable LayoutManager layout) {
+        if (mFastScrollHelper != null) mFastScrollHelper.cancel(true);
+        cancelPendingAlphabetBoundaryScroll();
+        super.setLayoutManager(layout);
+    }
+
+    @Override
+    public void stopScroll() {
+        if (mFastScrollHelper != null) mFastScrollHelper.cancel(false);
+        cancelPendingAlphabetBoundaryScroll();
+        super.stopScroll();
+    }
+
+    @Override
+    public void scrollToPosition(int position) {
+        stopScroll();
+        super.scrollToPosition(position);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        mFastScrollHelper.onAdapterChanged(getAdapter());
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        mFastScrollHelper.onAdapterChanged(null);
+        cancelPendingAlphabetBoundaryScroll();
+        super.onDetachedFromWindow();
+    }
+
+    void cancelPendingAlphabetBoundaryScroll() {
+        if (mPendingAlphabetBoundaryScroll != null) {
+            removeCallbacks(mPendingAlphabetBoundaryScroll);
+            mPendingAlphabetBoundaryScroll = null;
+        }
     }
 
     public boolean isAlphabetIndexBarEnabled() {
@@ -143,6 +200,8 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
      * Sets the list of apps in this view, used to determine the fastscroll position.
      */
     public void setApps(AlphabeticalAppsList<?> apps) {
+        mFastScrollHelper.cancel(true);
+        cancelPendingAlphabetBoundaryScroll();
         mApps = apps;
         updateAlphabetIndexHighlight();
     }
@@ -193,6 +252,8 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        mFastScrollHelper.cancel(true);
+        cancelPendingAlphabetBoundaryScroll();
         updatePoolSize();
     }
 
@@ -234,6 +295,8 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
      */
     @Override
     public CharSequence scrollToPositionAtProgress(float touchFraction) {
+        cancelPendingAlphabetBoundaryScroll();
+        if (mApps == null) return "";
         int rowCount = mApps.getNumAppRows();
         if (rowCount == 0) {
             return "";
@@ -252,6 +315,10 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
                     return String.valueOf(RecyclerViewFastScroller.ALPHABET_INDEX.charAt(letterIndex));
                 }
             }
+            // An empty letter is not permission to keep moving towards the previous letter.
+            // Stop that route so returning to a nearby short section cannot overshoot then reverse.
+            mFastScrollHelper.cancel(true);
+            mScrollbar.setCurrentAlphabetIndex(letterIndex);
             return "";
         }
 
@@ -267,17 +334,21 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
 
     /** Blank space beyond the index goes to the actual beginning/end, even without # or Z apps. */
     public CharSequence scrollToAlphabetBoundary(boolean bottom) {
+        stopScroll();
         if (mApps == null) return "";
         List<AlphabeticalAppsList.FastScrollSectionInfo> sections = mApps.getFastScrollerSections();
         for (int i = bottom ? sections.size() - 1 : 0;
                 i >= 0 && i < sections.size(); i += bottom ? -1 : 1) {
             int index = getAlphabetIndex(sections.get(i));
             if (index < 0) continue;
-            stopScroll();
             if (getLayoutManager() instanceof LinearLayoutManager lm) {
                 if (bottom) {
                     scrollToPosition(mApps.getAdapterItems().size() - 1);
-                    post(() -> scrollBy(0, computeVerticalScrollRange()));
+                    mPendingAlphabetBoundaryScroll = () -> {
+                        mPendingAlphabetBoundaryScroll = null;
+                        scrollBy(0, computeVerticalScrollRange());
+                    };
+                    post(mPendingAlphabetBoundaryScroll);
                 } else {
                     lm.scrollToPositionWithOffset(0, 0);
                 }
@@ -390,6 +461,12 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
             mChildAttachedConsumer.accept(child);
         }
         super.onChildAttachedToWindow(child);
+    }
+
+    @Override
+    public void onChildDetachedFromWindow(@NonNull View child) {
+        mFastScrollHelper.onChildDetached(child);
+        super.onChildDetachedFromWindow(child);
     }
 
     @Override

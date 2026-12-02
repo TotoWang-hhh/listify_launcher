@@ -746,6 +746,7 @@
     <string name="pref_all_apps_opposite_side_trigger" tools:ignore="MissingTranslation">Opposite-side trigger</string>
     <string name="slider_input_dialog_prompt" tools:ignore="MissingTranslation">Current: %1$s&#10;Range: %2$s ~ %3$s%4$s&#10;Enter value manually:</string>
     <string name="drawer_blur_radius" tools:ignore="MissingTranslation">Drawer background blur radius</string>
+    <string name="drawer_blur_unsupported" tools:ignore="MissingTranslation">This device does not support window blur. The blur radius is fixed at 0.</string>
 
     <string name="app_drawer_list_mode" tools:ignore="MissingTranslation">List layout</string>
     <string name="app_drawer_columns">App drawer columns</string>

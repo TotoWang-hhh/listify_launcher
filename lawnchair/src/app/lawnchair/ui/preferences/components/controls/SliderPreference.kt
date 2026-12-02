@@ -38,10 +38,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -62,6 +65,8 @@ fun SliderPreference(
     step: Int,
     showAsPercentage: Boolean = false,
     showUnit: String = "",
+    enabled: Boolean = true,
+    description: String? = null,
 ) {
     val transformedAdapter = rememberTransformAdapter(
         adapter = adapter,
@@ -77,6 +82,8 @@ fun SliderPreference(
         step = step.toFloat(),
         showAsPercentage = showAsPercentage,
         showUnit = showUnit,
+        enabled = enabled,
+        description = description,
     )
 }
 
@@ -89,6 +96,8 @@ fun SliderPreference(
     modifier: Modifier = Modifier,
     showAsPercentage: Boolean = false,
     showUnit: String = "",
+    enabled: Boolean = true,
+    description: String? = null,
 ) {
     var adapterValue by adapter
 
@@ -96,13 +105,15 @@ fun SliderPreference(
         label = label,
         value = adapterValue,
         onValueChangeFinished = { newValue ->
-            adapterValue = newValue
+            if (enabled) adapterValue = newValue
         },
         valueRange = valueRange,
         step = step,
         modifier = modifier,
         showAsPercentage = showAsPercentage,
         showUnit = showUnit,
+        enabled = enabled,
+        description = description,
     )
 }
 
@@ -116,9 +127,12 @@ private fun SliderPreference(
     modifier: Modifier = Modifier,
     showAsPercentage: Boolean = false,
     showUnit: String = "",
+    enabled: Boolean = true,
+    description: String? = null,
 ) {
     var sliderValue by remember { mutableFloatStateOf(value) }
-    var showDialog by remember { mutableStateOf(false) }
+    var showDialog by remember(enabled) { mutableStateOf(false) }
+    val currentlyEnabled by rememberUpdatedState(enabled)
     var textInput by remember { mutableStateOf("") }
 
     DisposableEffect(value) {
@@ -126,7 +140,7 @@ private fun SliderPreference(
         onDispose { }
     }
 
-    if (showDialog) {
+    if (showDialog && enabled) {
         AlertDialog(
             onDismissRequest = { showDialog = false },
             title = { Text(text = label) },
@@ -147,7 +161,8 @@ private fun SliderPreference(
                     )
                     OutlinedTextField(
                         value = textInput,
-                        onValueChange = { inputStr -> textInput = inputStr },
+                        onValueChange = { inputStr -> if (currentlyEnabled) textInput = inputStr },
+                        enabled = enabled,
                         singleLine = true,
                         label = { Text(text = label) },
                     )
@@ -155,7 +170,9 @@ private fun SliderPreference(
             },
             confirmButton = {
                 TextButton(
+                    enabled = enabled,
                     onClick = {
+                        if (!currentlyEnabled) return@TextButton
                         textInput.toFloatOrNull()?.let { enteredValue ->
                             val normalizedValue = if (showAsPercentage) enteredValue / 100f else enteredValue
                             val clamped = normalizedValue.coerceIn(valueRange.start, valueRange.endInclusive)
@@ -196,7 +213,7 @@ private fun SliderPreference(
                     LocalContentColor provides MaterialTheme.colorScheme.onSurface,
                     LocalTextStyle provides MaterialTheme.typography.bodyLarge,
                 ) {
-                    val snapVal = snapSliderValue(valueRange.start, sliderValue, step)
+                    val snapVal = snapSliderValue(valueRange.start, if (enabled) sliderValue else value, step)
                     val displayText = if (showAsPercentage) {
                         stringResource(
                             id = R.string.n_percent,
@@ -208,7 +225,8 @@ private fun SliderPreference(
                     Text(
                         text = displayText,
                         modifier = Modifier
-                            .clickable {
+                            .clickable(enabled = enabled) {
+                                if (!currentlyEnabled) return@clickable
                                 textInput = if (showAsPercentage) {
                                     (snapVal * 100).roundToInt().toString()
                                 } else {
@@ -217,25 +235,36 @@ private fun SliderPreference(
                                 showDialog = true
                             }
                             .padding(4.dp),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
         },
         description = {
-            Slider(
-                value = sliderValue,
-                onValueChange = { newValue -> sliderValue = newValue },
-                onValueChangeFinished = { onValueChangeFinished(sliderValue) },
-                valueRange = valueRange,
-                steps = getSteps(valueRange, step),
-                modifier = Modifier
-                    .padding(top = 2.dp, bottom = 12.dp)
-                    .padding(horizontal = 10.dp)
-                    .height(24.dp),
-            )
+            Column {
+                Slider(
+                    value = if (enabled) sliderValue else value,
+                    onValueChange = { newValue -> if (currentlyEnabled) sliderValue = newValue },
+                    onValueChangeFinished = { if (currentlyEnabled) onValueChangeFinished(sliderValue) },
+                    enabled = enabled,
+                    valueRange = valueRange,
+                    steps = getSteps(valueRange, step),
+                    modifier = Modifier
+                        .padding(top = 2.dp, bottom = 12.dp)
+                        .padding(horizontal = 10.dp)
+                        .height(24.dp),
+                )
+                description?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    )
+                }
+            }
         },
-        modifier = modifier,
+        modifier = modifier.semantics { if (!enabled) disabled() },
+        enabled = enabled,
         applyPaddings = false,
     )
 }

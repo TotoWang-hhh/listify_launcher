@@ -39,7 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.lawnchair.allapps.DrawerBlurSupport
 import app.lawnchair.preferences.PreferenceAdapter
+import app.lawnchair.preferences.customPreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
 import app.lawnchair.preferences2.preferenceManager2
@@ -99,12 +101,20 @@ fun AppDrawerPreferences(
                 valueRange = 0F..1F,
                 showAsPercentage = true,
             )
+            val drawerBlurSupported = DrawerBlurSupport.isSupported()
             SliderPreference(
                 label = stringResource(id = R.string.drawer_blur_radius),
-                adapter = prefs2.drawerBlurRadius.getAdapter(),
+                adapter = if (drawerBlurSupported) {
+                    prefs2.drawerBlurRadius.getAdapter()
+                } else {
+                    // Display zero without changing the saved radius or recreating the launcher.
+                    customPreferenceAdapter(value = 0, onValueChange = {})
+                },
                 step = 1,
                 valueRange = 0..100,
                 showUnit = "px",
+                enabled = drawerBlurSupported,
+                description = if (drawerBlurSupported) null else stringResource(R.string.drawer_blur_unsupported),
             )
             SwitchPreference(
                 label = stringResource(id = R.string.pref_all_apps_search_bar_background),

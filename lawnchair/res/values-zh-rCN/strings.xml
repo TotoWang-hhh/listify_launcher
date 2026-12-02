@@ -573,6 +573,7 @@
     <string name="pref_all_apps_opposite_side_trigger">对向触发 (左侧滑动导航)</string>
     <string name="slider_input_dialog_prompt">当前选项：%1$s&#10;允许范围：%2$s ~ %3$s%4$s&#10;请手动输入数值：</string>
     <string name="drawer_blur_radius">抽屉背景高斯模糊半径</string>
+    <string name="drawer_blur_unsupported">此设备不支持窗口级模糊，模糊半径固定为 0。</string>
     <string name="app_drawer_list_mode">列表布局</string>
     <string name="app_drawer_columns">应用程序抽屉列数</string>
     <string name="row_height_label">行高</string>

@@ -42,6 +42,7 @@ import com.patrykmichalik.opto.core.PreferenceExtensionsKt;
 import java.io.PrintWriter;
 import java.util.function.Consumer;
 
+import app.lawnchair.allapps.DrawerBlurSupport;
 import app.lawnchair.compat.LawnchairQuickstepCompat;
 import app.lawnchair.preferences2.PreferenceManager2;
 
@@ -69,6 +70,12 @@ public class DepthController extends BaseDepthController implements StateHandler
         PreferenceManager2 prefs = PreferenceManager2.getInstance(l);
         mEnableDepth = PreferenceExtensionsKt.firstBlocking(prefs.getWallpaperDepthEffect());
         setAllAppsBlurRadiusPx(PreferenceExtensionsKt.firstBlocking(prefs.getDrawerBlurRadius()));
+    }
+
+    @Override
+    public void setAllAppsBlurRadiusPx(int radiusPx) {
+        // Keep the saved preference intact; only the effective runtime radius is gated.
+        super.setAllAppsBlurRadiusPx(DrawerBlurSupport.isSupported() ? radiusPx : 0);
     }
 
     private void onLauncherDraw() {
