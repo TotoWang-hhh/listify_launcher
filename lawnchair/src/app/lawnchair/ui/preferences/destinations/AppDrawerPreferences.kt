@@ -244,9 +244,9 @@ private fun DrawerLayoutPreference(drawerLayoutAdapter: PreferenceAdapter<Int>) 
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // 0: Default Grid
+            // 0: Grid
             DrawerLayoutCard(
-                title = stringResource(id = R.string.feed_default),
+                title = stringResource(id = R.string.grid),
                 selected = selectedMode == 0,
                 onClick = { drawerLayoutAdapter.onChange(0) },
                 modifier = Modifier.weight(1f),

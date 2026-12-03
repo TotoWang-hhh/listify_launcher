@@ -143,9 +143,9 @@ final def ciBuild = System.getenv("CI") == "true"
 final def ciRef = System.getenv("GITHUB_REF") ?: ""
 final def ciRunNumber = System.getenv("GITHUB_RUN_NUMBER") ?: ""
 final def isReleaseBuild = ciBuild && ciRef.contains("beta")
-final def devReleaseName = ciBuild ? "Dev.(#${ciRunNumber})" : "Dev.(${buildCommit})"
-final def version = "1.0.0"
-final def releaseName = "Beta 1"
+final def devReleaseName = "commit[${buildCommit}]"
+final def version = "1.0.1"
+final def releaseName = "Release"
 final def versionDisplayName = "${version}.${isReleaseBuild ? releaseName : devReleaseName}"
 final def majorVersion = versionDisplayName.split("\\.")[0]
 
@@ -157,7 +157,7 @@ android {
     defaultConfig {
         // Listify Launcher 1.0.0 Beta 1
         // See CONTRIBUTING.md#versioning-scheme
-        versionCode 1_0_0_0
+        versionCode 1_0_1_0
         versionName "${versionDisplayName}"
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
         buildConfigField "String", "MAJOR_VERSION", "\"${majorVersion}\""
