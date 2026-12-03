@@ -406,7 +406,9 @@
     <string name="quickswitch_maintenance">Maintenance de QuickSwitch</string>
     <string name="devops">DevOps</string>
     <string name="support_and_pr">Assistance et relations publiques</string>
-    <string name="community">Communauté</string>
+    <string name="Discussion">Communauté</string>
+    <string name="email">E-mail</string>
+    <string name="github_discussions">GitHub Discussions</string>
     <string name="telegram">Telegram</string>
     <string name="releases">Actualités</string>
     <string name="legal">Mentions légales</string>
@@ -726,5 +728,5 @@
     <!-- Message shown when all home screen views are removed -->
     <string name="home_screen_all_views_removed_msg">Écran d\'accueil nettoyé</string>
     <string name="financial_support">Financial support</string>
-    <string name="lawnchair_development">Lawnchair development</string>
+    <string name="lawnchair_dev">Lawnchair development</string>
 </resources>

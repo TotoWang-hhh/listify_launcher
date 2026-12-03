@@ -395,7 +395,9 @@
     <string name="quickswitch_maintenance">نگهداری QuickSwitch</string>
     <string name="devops">توسعه دهنده</string>
     <string name="support_and_pr">پشتیبانی و روابط عمومی</string>
-    <string name="community">انجمن</string>
+    <string name="Discussion">انجمن</string>
+    <string name="email">E-mail</string>
+    <string name="github_discussions">GitHub Discussions</string>
     <string name="telegram">تلگرام</string>
     <string name="releases">اخبار</string>
     <string name="legal">حقوقی</string>
@@ -708,5 +710,5 @@
     <!-- Message shown when all home screen views are removed -->
     <string name="home_screen_all_views_removed_msg">Home screen cleared</string>
     <string name="financial_support">Financial support</string>
-    <string name="lawnchair_development">Lawnchair development</string>
+    <string name="lawnchair_dev">Lawnchair development</string>
 </resources>

@@ -486,12 +486,14 @@
     <string name="design_and_development">Design and development</string>
     <string name="development">Development</string>
     <string name="financial_support">Financial support</string>
-    <string name="lawnchair_development">Lawnchair development</string>
     <string name="quickswitch_maintenance">QuickSwitch maintenance</string>
     <string name="devops">DevOps</string>
     <string name="support_and_pr">Support and PR</string>
+    <string name="lawnchair_dev">Lawnchair Development</string>
 
-    <string name="community">Community</string>
+    <string name="Discussion">Discussion</string>
+    <string name="email">E-mail</string>
+    <string name="github_discussions">GitHub Discussions</string>
     <string name="x_twitter" translatable="false">X</string>
     <string name="telegram">Telegram</string>
     <string name="releases">Releases</string>

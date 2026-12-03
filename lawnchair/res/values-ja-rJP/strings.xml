@@ -408,7 +408,9 @@
     <string name="quickswitch_maintenance">QuickSwitchのメンテナンス</string>
     <string name="devops">開発・運用</string>
     <string name="support_and_pr">サポートとPR</string>
-    <string name="community">コミュニティー</string>
+    <string name="Discussion">コミュニティー</string>
+    <string name="email">E-mail</string>
+    <string name="github_discussions">GitHub Discussions</string>
     <string name="telegram">Telegram</string>
     <string name="releases">お知らせ</string>
     <string name="legal">法的事項</string>
@@ -727,5 +729,5 @@
     <!-- Message shown when all home screen views are removed -->
     <string name="home_screen_all_views_removed_msg">ホーム画面をクリアする</string>
     <string name="financial_support">Financial support</string>
-    <string name="lawnchair_development">Lawnchair development</string>
+    <string name="lawnchair_dev">Lawnchair development</string>
 </resources>

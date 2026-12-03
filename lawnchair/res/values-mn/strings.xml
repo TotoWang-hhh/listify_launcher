@@ -18,5 +18,5 @@
     <string name="generic_smartspace_concatenated_desc">%1$s, %2$s</string>
     <string name="accessibility_smartspace_page">%2$d-н %1$d-р хуудас</string>
     <string name="financial_support">Financial support</string>
-    <string name="lawnchair_development">Lawnchair development</string>
+    <string name="lawnchair_dev">Lawnchair development</string>
 </resources>

@@ -396,7 +396,9 @@
     <string name="quickswitch_maintenance">QuickSwitch 维护</string>
     <string name="devops">运维</string>
     <string name="support_and_pr">支持和PR</string>
-    <string name="community">社区</string>
+    <string name="Discussion">社区</string>
+    <string name="email">E-mail</string>
+    <string name="github_discussions">GitHub Discussions</string>
     <string name="telegram">Telegram</string>
     <string name="releases">新闻</string>
     <string name="legal">Legal</string>
@@ -716,5 +718,5 @@
     <!-- Message shown when all home screen views are removed -->
     <string name="home_screen_all_views_removed_msg">Home screen cleared</string>
     <string name="financial_support">资金支持</string>
-    <string name="lawnchair_development">Lawnchair 开发</string>
+    <string name="lawnchair_dev">Lawnchair 开发</string>
 </resources>

@@ -218,7 +218,7 @@ fun About(
             items = uiState.supportAndPr,
             key = { _, it -> it.name },
             isFirstChild = false,
-            heading = { stringResource(id = R.string.support_and_pr) },
+            heading = { stringResource(id = R.string.lawnchair_dev) },
         ) { _, it ->
             ContributorRow(
                 member = it,
@@ -228,7 +228,7 @@ fun About(
             items = uiState.bottomLinks,
             key = { _, it -> it.labelResId },
             isFirstChild = false,
-            heading = { stringResource(id = R.string.community) },
+            heading = { stringResource(id = R.string.Discussion) },
         ) { _, it ->
             HorizontalLawnchairLink(
                 iconResId = it.iconResId,

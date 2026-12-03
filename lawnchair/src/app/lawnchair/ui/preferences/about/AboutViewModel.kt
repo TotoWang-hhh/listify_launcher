@@ -34,7 +34,7 @@ class AboutViewModel(
                 versionName = BuildConfig.VERSION_NAME,
                 commitHash = BuildConfig.COMMIT_HASH,
                 coreTeam = team,
-                supportAndPr = supportAndPr,
+                supportAndPr = lawnchairDev,
                 topLinks = topLinks,
                 bottomLinks = bottomLinks,
             )
@@ -101,94 +101,6 @@ class AboutViewModel(
                 photoUrl = "https://avatars.githubusercontent.com/u/200291788",
                 socialUrl = "https://gemini.google.com/",
             ),
-            TeamMember(
-                name = "Amogh Lele",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/31761843",
-                socialUrl = "https://www.linkedin.com/in/amogh-lele/",
-            ),
-            TeamMember(
-                name = "Antonio J. Roa Valverde",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/914983",
-                socialUrl = "https://x.com/6020peaks",
-            ),
-            TeamMember(
-                name = "David Sn",
-                role = Role.DevOps,
-                photoUrl = "https://i.imgur.com/b65akTl.png",
-                socialUrl = "https://codebucket.de",
-            ),
-            TeamMember(
-                name = "Zongle Wang",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/10363352",
-                socialUrl = "https://github.com/Goooler",
-                githubUsername = "Goooler",
-            ),
-            TeamMember(
-                name = "Harsh Shandilya",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/13348378",
-                socialUrl = "https://github.com/msfjarvis",
-            ),
-            TeamMember(
-                name = "John Andrew Camu (MrSluffy)",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/36076410",
-                socialUrl = "https://github.com/MrSluffy",
-                githubUsername = "MrSluffy",
-            ),
-            TeamMember(
-                name = "Kshitij Gupta",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/18647641",
-                socialUrl = "https://x.com/Agent_Fabulous",
-            ),
-            TeamMember(
-                name = "Manuel Lorenzo",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/183264",
-                socialUrl = "https://x.com/noloman",
-            ),
-            TeamMember(
-                name = "paphonb",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/8080853",
-                socialUrl = "https://x.com/paphonb",
-            ),
-            TeamMember(
-                name = "raphtlw",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/47694127",
-                socialUrl = "https://x.com/raphtlw",
-            ),
-            TeamMember(
-                name = "Rhyse Simpson",
-                role = Role.QuickSwitchMaintenance,
-                photoUrl = "https://avatars.githubusercontent.com/u/7065700",
-                socialUrl = "https://x.com/skittles9823",
-            ),
-            TeamMember(
-                name = "Pun Butrach",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/93124920",
-                socialUrl = "https://github.com/validcube",
-            ),
-            TeamMember(
-                name = "SuperDragonXD",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/70206496",
-                socialUrl = "https://github.com/SuperDragonXD",
-                githubUsername = "SuperDragonXD",
-            ),
-            TeamMember(
-                name = "Yasan Glass",
-                role = Role.LawnchairDevelopment,
-                photoUrl = "https://avatars.githubusercontent.com/u/41836211",
-                socialUrl = "https://yasan.glass",
-                githubUsername = "yasanglass",
-            ),
         )
 
         private val topLinks = listOf(
@@ -221,23 +133,111 @@ class AboutViewModel(
 
         private val bottomLinks = listOf(
             Link(
+                iconResId = R.drawable.ic_mail,
+                labelResId = R.string.email,
+                url = "mailto:tt1224@hotmail.com",
+            ),
+            Link(
+                iconResId = R.drawable.ic_github,
+                labelResId = R.string.github_discussions,
+                url = "https://github.com/TotoWang-hhh/listify_launcher/discussions",
+            ),
+            Link(
                 iconResId = R.drawable.ic_telegram,
                 labelResId = R.string.telegram,
-                url = "about:blank",
-            ),
-            Link(
-                iconResId = R.drawable.ic_discord,
-                labelResId = R.string.discord,
-                url = "about:blank",
-            ),
-            Link(
-                iconResId = R.drawable.ic_x_twitter,
-                labelResId = R.string.x_twitter,
-                url = "about:blank",
+                url = "https://pastebin.com/72F4MN8q",
             ),
         )
 
-        private val supportAndPr = listOf(
+        private val lawnchairDev = listOf(
+            TeamMember(
+                name = "Amogh Lele",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/31761843",
+                socialUrl = "https://www.linkedin.com/in/amogh-lele/",
+            ),
+            TeamMember(
+                name = "Antonio J. Roa Valverde",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/914983",
+                socialUrl = "https://x.com/6020peaks",
+            ),
+            TeamMember(
+                name = "David Sn",
+                role = Role.DevOps,
+                photoUrl = "https://i.imgur.com/b65akTl.png",
+                socialUrl = "https://codebucket.de",
+            ),
+            TeamMember(
+                name = "Zongle Wang",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/10363352",
+                socialUrl = "https://github.com/Goooler",
+                githubUsername = "Goooler",
+            ),
+            TeamMember(
+                name = "Harsh Shandilya",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/13348378",
+                socialUrl = "https://github.com/msfjarvis",
+            ),
+            TeamMember(
+                name = "John Andrew Camu (MrSluffy)",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/36076410",
+                socialUrl = "https://github.com/MrSluffy",
+                githubUsername = "MrSluffy",
+            ),
+            TeamMember(
+                name = "Kshitij Gupta",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/18647641",
+                socialUrl = "https://x.com/Agent_Fabulous",
+            ),
+            TeamMember(
+                name = "Manuel Lorenzo",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/183264",
+                socialUrl = "https://x.com/noloman",
+            ),
+            TeamMember(
+                name = "paphonb",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/8080853",
+                socialUrl = "https://x.com/paphonb",
+            ),
+            TeamMember(
+                name = "raphtlw",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/47694127",
+                socialUrl = "https://x.com/raphtlw",
+            ),
+            TeamMember(
+                name = "Rhyse Simpson",
+                role = Role.QuickSwitchMaintenance,
+                photoUrl = "https://avatars.githubusercontent.com/u/7065700",
+                socialUrl = "https://x.com/skittles9823",
+            ),
+            TeamMember(
+                name = "Pun Butrach",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/93124920",
+                socialUrl = "https://github.com/validcube",
+            ),
+            TeamMember(
+                name = "SuperDragonXD",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/70206496",
+                socialUrl = "https://github.com/SuperDragonXD",
+                githubUsername = "SuperDragonXD",
+            ),
+            TeamMember(
+                name = "Yasan Glass",
+                role = Role.Development,
+                photoUrl = "https://avatars.githubusercontent.com/u/41836211",
+                socialUrl = "https://yasan.glass",
+                githubUsername = "yasanglass",
+            ),
             TeamMember(
                 name = "Daniel Souza",
                 role = Role.Support,

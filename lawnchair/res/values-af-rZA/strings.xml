@@ -395,7 +395,9 @@
     <string name="quickswitch_maintenance">QuickSwitch maintenance</string>
     <string name="devops">DevOps</string>
     <string name="support_and_pr">Support and PR</string>
-    <string name="community">Community</string>
+    <string name="Discussion">Community</string>
+    <string name="email">E-mail</string>
+    <string name="github_discussions">GitHub Discussions</string>
     <string name="telegram">Telegram</string>
     <string name="releases">Nuus</string>
     <string name="legal">Legal</string>
@@ -708,5 +710,5 @@
     <!-- Message shown when all home screen views are removed -->
     <string name="home_screen_all_views_removed_msg">Home screen cleared</string>
     <string name="financial_support">Financial support</string>
-    <string name="lawnchair_development">Lawnchair development</string>
+    <string name="lawnchair_dev">Lawnchair development</string>
 </resources>

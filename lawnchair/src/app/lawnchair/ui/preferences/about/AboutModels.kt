@@ -62,7 +62,6 @@ data class TeamMember(
 enum class Role(val descriptionResId: Int) {
     Development(descriptionResId = R.string.development),
     FinancialSupport(descriptionResId = R.string.financial_support),
-    LawnchairDevelopment(descriptionResId = R.string.lawnchair_development),
     DevOps(descriptionResId = R.string.devops),
     QuickSwitchMaintenance(descriptionResId = R.string.quickswitch_maintenance),
     Support(descriptionResId = R.string.support),
