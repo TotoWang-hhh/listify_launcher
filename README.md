@@ -1,5 +1,5 @@
 # Listify Launcher
-[![GitHub Downloads](https://img.shields.io/github/downloads/totowang-hhh/listify_launcher/total.svg?label=GitHub%20Downloads&logo=github)](https://github.com/totowang-hhh/listify_launcher/releases) ~~(This counter is usually incorrect)~~
+[![GitHub Downloads](https://img.shields.io/github/downloads/totowang-hhh/listify_launcher/total.svg?label=GitHub%20Downloads&logo=github)](https://github.com/totowang-hhh/listify_launcher/releases) (This counter is usually incorrect, ~~therefore I can't even figure out why the Lawnchair dev team put it in their README but I just kept it anyway~~)
 
 This is a fork of Lawnchair, which is aimed to provide a substitution of Niagara Launcher by introducing a list view for all apps drawer.
 
@@ -31,7 +31,7 @@ More information will be provided later…
 
 Lawnchair is a free, open-source home app for Android. Taking Launcher3—Android’s default home app—as a starting point, it ports Pixel Launcher features and introduces rich customization options.
 
-This branch houses the codebase of Lawnchair 15, which is currently in beta and is based on Launcher3 from Android 15. For Lawnchair 9 to 14, see the branches with the `9-` to `14-` prefixes, respectively.
+Listify Launcher is forked from the branch that houses the codebase of Lawnchair 15, which has been in beta since long ago and is still in that state even version 16 is already in Alpha. Lawnchair 15 is based on Launcher3 from Android 15.
 
 ### Features
 
