@@ -748,7 +748,7 @@
     <string name="drawer_blur_radius" tools:ignore="MissingTranslation">Drawer background blur radius</string>
     <string name="drawer_blur_unsupported" tools:ignore="MissingTranslation">This device does not support window blur. The blur radius is fixed at 0.</string>
 
-    <string name="app_drawer_list_mode" tools:ignore="MissingTranslation">List layout</string>
+    <string name="app_drawer_list_mode" tools:ignore="MissingTranslation">List</string>
     <string name="app_drawer_columns">App drawer columns</string>
     <string name="row_height_label">Row height</string>
     <string name="app_drawer_indent_label">Horizontal padding</string>

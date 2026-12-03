@@ -121,7 +121,7 @@ fun AppDrawerPreferences(
                 adapter = prefs2.appDrawerSearchBarBackground.getAdapter(),
             )
         }
-        PreferenceGroup(heading = stringResource(id = R.string.grid)) {
+        PreferenceGroup(heading = stringResource(id = R.string.layout)) {
             val drawerLayoutModeVal = drawerLayoutAdapter.state.value
             ExpandAndShrink(visible = drawerLayoutModeVal == 0) {
                 SliderPreference(
